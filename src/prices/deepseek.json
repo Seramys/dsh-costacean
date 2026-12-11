@@ -1,0 +1,130 @@
+[
+  {
+    "provider": "*",
+    "model": "deepseek-v4-flash",
+    "currency": "USD",
+    "perMillion": {
+      "input": 0.15,
+      "output": 0.6,
+      "cacheRead": 0.003,
+      "cacheWrite": 0
+    },
+    "effectiveFrom": "2026-12-08",
+    "offPeak": {
+      "kind": "peak",
+      "timezone": "UTC",
+      "windows": [
+        "01:00-04:00",
+        "06:00-10:00"
+      ],
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "multipliers": {
+        "input": 2,
+        "output": 2,
+        "cacheRead": 2
+      }
+    }
+  },
+  {
+    "provider": "*",
+    "model": "deepseek-v4-pro",
+    "currency": "USD",
+    "perMillion": {
+      "input": 0.66,
+      "output": 1.98,
+      "cacheRead": 0.022,
+      "cacheWrite": 0
+    },
+    "effectiveFrom": "2026-12-08",
+    "offPeak": {
+      "kind": "peak",
+      "timezone": "UTC",
+      "windows": [
+        "01:00-04:00",
+        "06:00-10:00"
+      ],
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "multipliers": {
+        "input": 2,
+        "output": 2,
+        "cacheRead": 2
+      }
+    }
+  },
+  {
+    "provider": "*",
+    "model": "deepseek-v4-flash-vision-exp",
+    "currency": "USD",
+    "perMillion": {
+      "input": 0.15,
+      "output": 0.6,
+      "cacheRead": 0.003,
+      "cacheWrite": 0
+    },
+    "effectiveFrom": "2026-12-08",
+    "offPeak": {
+      "kind": "peak",
+      "timezone": "UTC",
+      "windows": [
+        "01:00-04:00",
+        "06:00-10:00"
+      ],
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "multipliers": {
+        "input": 2,
+        "output": 2,
+        "cacheRead": 2
+      }
+    }
+  },
+  {
+    "provider": "*",
+    "model": "deepseek-flash",
+    "currency": "USD",
+    "perMillion": {
+      "input": 0.15,
+      "output": 0.6,
+      "cacheRead": 0.003,
+      "cacheWrite": 0
+    },
+    "effectiveFrom": "2026-12-08",
+    "offPeak": {
+      "kind": "peak",
+      "timezone": "UTC",
+      "windows": [
+        "01:00-04:00",
+        "06:00-10:00"
+      ],
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "multipliers": {
+        "input": 2,
+        "output": 2,
+        "cacheRead": 2
+      }
+    }
+  }
+]

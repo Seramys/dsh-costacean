@@ -1,0 +1,281 @@
+/*
+ * Input-dock whale: a 128×96 pixel matrix above the composer.
+ *
+ * Colours ride the panel's --dc-* tokens when the host page has the
+ * `.dshCostScope` class nearby; the fallbacks keep the pet readable when the
+ * dock mounts on its own (the tokens are declared on the panel root, not on
+ * :root). The whale is decorative, so it never takes focus ring space beyond
+ * the button's own outline.
+ */
+
+.dock {
+  /* No `position` here on purpose: the seat pins its pet with
+   * `position: absolute` (composer-decor.css). This rule is bundled after that
+   * stylesheet, so declaring `relative` here would win the tie and drop the
+   * pet back into the flow at the centre of the row. The absolute box still
+   * anchors the hover bubble. */
+  display: flex;
+  justify-content: center;
+  /* The seat pins this box to the card's top-right; the whale's feet touch
+   * the card's top edge, so the dock and button carry no extra bottom space. */
+  padding: 0;
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  /* The pet is not a tab stop for the composer's keyboard flow until focused. */
+  line-height: 1;
+}
+
+.pet {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  /* The whale is 48×30; the extra top space is the click target. The feet sit
+   * on the button's bottom edge, which the seat aligns with the card top. */
+  width: 58px;
+  height: 44px;
+  padding: 2px 0 0;
+  margin: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent, #4f46e5);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pet:focus-visible {
+  outline: 2px solid var(--accent, #4f46e5);
+  outline-offset: 2px;
+}
+
+.svg {
+  display: block;
+  /* The 128×96 mask in a 48×30 box: slightly larger than the old 42×26 pet,
+   * while still quiet above the composer. */
+  width: 48px;
+  height: 30px;
+  /* Integer pixel cells stay square at any zoom. */
+  image-rendering: pixelated;
+  overflow: visible;
+}
+
+.ink {
+  fill: currentColor;
+}
+
+/*
+ * Idle breathing: a 2-frame bob (0 → 1 cell → 0) stepped with `steps(1)`, so
+ * the pet moves without a requestAnimationFrame loop. The viewBox is 96 cells
+ * tall with no spare row, so the shift is allowed to paint past the bottom
+ * edge (`overflow: visible` on `.svg`) instead of being clipped.
+ */
+.breathe {
+  animation: whale-breathe 3.6s steps(1, end) infinite;
+}
+
+@keyframes whale-breathe {
+  0%, 49.9% { transform: translateY(0); }
+  50%, 100% { transform: translateY(1px); }
+}
+
+.warn {
+  fill: var(--dc-warn, oklch(0.62 0.14 82));
+}
+
+.danger {
+  fill: var(--dc-danger, oklch(0.55 0.18 24));
+}
+
+/* Effect-cell tints: props, water, feels. */
+.water { fill: #38bdf8; }
+.heart { fill: #fb7185; }
+.note { fill: var(--accent, #4f46e5); }
+.star { fill: #f6c453; }
+.soft { fill: var(--dc-ink-muted, #98a2b3); }
+.blush { fill: #fda4af; }
+.gold { fill: #f2b84b; }
+
+/* Whole-body action motion: compositor-driven, timed by the action's own
+ * duration so a 2s spout and a 1.4s hop each finish with their shape frames. */
+.svg[data-motion] {
+  animation-duration: var(--whale-action-ms, 1600ms);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  transform-origin: 50% 70%;
+  will-change: transform;
+}
+
+.svg[data-motion="bob"] { animation-name: whale-bob; }
+.svg[data-motion="bounce"] { animation-name: whale-bounce; }
+.svg[data-motion="hop"] { animation-name: whale-hop; }
+.svg[data-motion="sway"] { animation-name: whale-sway; }
+.svg[data-motion="swaySlow"] { animation-name: whale-sway-slow; }
+.svg[data-motion="swayFast"] { animation-name: whale-sway-fast; }
+.svg[data-motion="spin"] { animation-name: whale-spin; animation-iteration-count: 1; }
+.svg[data-motion="flip"] { animation-name: whale-flip; animation-iteration-count: 1; }
+.svg[data-motion="dive"] { animation-name: whale-dive; }
+.svg[data-motion="peek"] { animation-name: whale-peek; }
+.svg[data-motion="stretch"] { animation-name: whale-stretch; }
+.svg[data-motion="squash"] { animation-name: whale-squash; }
+.svg[data-motion="tilt"] { animation-name: whale-tilt; }
+.svg[data-motion="lean"] { animation-name: whale-lean; }
+.svg[data-motion="look"] { animation-name: whale-look; }
+
+@keyframes whale-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1px); }
+}
+
+@keyframes whale-bounce {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-2px); }
+  55% { transform: translateY(0); }
+  75% { transform: translateY(-1px); }
+}
+
+@keyframes whale-hop {
+  0%, 100% { transform: translateY(0); }
+  22% { transform: translateY(-3px); }
+  45% { transform: translateY(1px); }
+  70% { transform: translateY(-1.5px); }
+}
+
+@keyframes whale-sway {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-2.5deg); }
+  75% { transform: rotate(2.5deg); }
+}
+
+@keyframes whale-sway-slow {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-1.6deg); }
+}
+
+@keyframes whale-sway-fast {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-5deg); }
+  45% { transform: rotate(3deg); }
+  70% { transform: rotate(5deg); }
+}
+
+@keyframes whale-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes whale-flip {
+  0% { transform: scaleX(1) translateY(0); }
+  45% { transform: scaleX(-1) translateY(-3px); }
+  70% { transform: scaleX(-1) translateY(-1px); }
+  100% { transform: scaleX(1) translateY(0); }
+}
+
+@keyframes whale-dive {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(5px); }
+  70% { transform: translateY(3px); }
+}
+
+@keyframes whale-peek {
+  0% { transform: translateY(4px); }
+  45% { transform: translateY(4px); }
+  72% { transform: translateY(-1px); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes whale-stretch {
+  0%, 100% { transform: scaleY(1) translateY(0); }
+  38% { transform: scaleY(1.18) translateY(-1px); }
+  70% { transform: scaleY(0.94) translateY(0); }
+}
+
+@keyframes whale-squash {
+  0%, 100% { transform: scaleY(1) scaleX(1); }
+  35% { transform: scaleY(0.9) scaleX(1.06); }
+  65% { transform: scaleY(1.05) scaleX(0.97); }
+}
+
+@keyframes whale-tilt {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-4deg); }
+  70% { transform: rotate(4deg); }
+}
+
+@keyframes whale-lean {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-2px); }
+  70% { transform: translateX(2px); }
+}
+
+@keyframes whale-look {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-2px); }
+  70% { transform: translateX(2px); }
+}
+
+/* Hover bubble: three figures, above the pet, out of the composer's way. */
+.bubble {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 168px;
+  padding: 8px 10px;
+  transform: translateX(-50%);
+  color: var(--dc-ink-primary, #17181c);
+  background: var(--dc-dock-bg, rgba(255, 255, 255, 0.96));
+  border: 1px solid var(--dc-hairline, #ecedf2);
+  border-radius: var(--dc-radius, 6px);
+  box-shadow: 0 8px 24px rgba(23, 24, 28, 0.14);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.bubbleRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bubbleLabel {
+  color: var(--dc-ink-secondary, #667085);
+}
+
+.bubbleValue {
+  font-weight: 600;
+}
+
+.bubbleRow[data-tone='warn'] .bubbleValue {
+  color: var(--dc-warn, oklch(0.62 0.14 82));
+}
+
+.bubbleRow[data-tone='over'] .bubbleValue {
+  color: var(--dc-danger, oklch(0.55 0.18 24));
+}
+
+.bubbleHint {
+  padding-top: 3px;
+  color: var(--dc-ink-muted, #98a2b3);
+  border-top: 1px solid var(--dc-hairline, #ecedf2);
+  font-size: 11px;
+}
+
+/* Reduced motion: the frame is pinned in JS; this keeps CSS from adding any. */
+@media (prefers-reduced-motion: reduce) {
+  .pet {
+    transition: none;
+  }
+
+  .breathe {
+    animation: none;
+  }
+
+  .svg[data-motion] {
+    animation: none;
+  }
+}

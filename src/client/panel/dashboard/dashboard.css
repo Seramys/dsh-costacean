@@ -1,0 +1,1382 @@
+/* The cost dashboard — "porcelain on white", intellectual blue.
+ *
+ * ## What this borrows from the C prototype (and nothing else)
+ *
+ * The card *material*, not its palette:
+ *  - generous radii (26 / 24 / 18px) so surfaces read as objects, not boxes;
+ *  - multi-layer soft shadows — a tight contact shadow plus a wide ambient
+ *    one, so a card floats on white without a visible edge;
+ *  - a 1px hairline border at very low contrast, which is what makes the
+ *    shadow read as depth rather than dirt;
+ *  - generous padding (26–30px on panels), because air is the luxury;
+ *  - micro-caps labels at 10.5px / .14em, and tabular numbers at large sizes
+ *    with tight negative tracking — the C prototype's whole voice;
+ *  - a slow 300–350ms ease on hover lift, and a staggered entrance.
+ *
+ * ## What it does NOT borrow
+ *
+ * The C prototype's warm paper / green palette. The page background is flat
+ * pure white `#FFFFFF` as specified, and every accent is intellectual blue.
+ * Separation therefore comes from shadow + hairline only — no tinted canvas.
+ */
+
+.dshCostScope .dcDash {
+  /* --- Intellectual blue --- */
+  --dc-blue: #2557d6;
+  --dc-blue-deep: #1a3fa0;
+  --dc-blue-soft: #eff3fd;
+  --dc-blue-line: rgba(37, 87, 214, 0.16);
+
+  --dc-ink: #14161a;
+  --dc-ink-2: #4a5260;
+  --dc-muted: #98a0ad;
+  --dc-card: #ffffff;
+  --dc-line: #eef0f4;
+  --dc-line-2: #e3e7ee;
+
+  --dc-warn: #b0740f;
+  --dc-warn-soft: rgba(176, 116, 15, 0.08);
+  --dc-danger: #b4442f;
+  --dc-danger-soft: rgba(180, 68, 47, 0.07);
+  --dc-ok: #2f6f4f;
+  --dc-mono: "Cascadia Code", Consolas, ui-monospace, monospace;
+
+  /* Multi-layer elevation: contact + ambient. */
+  --sh-s: 0 1px 2px rgba(20, 22, 26, 0.045), 0 4px 12px rgba(20, 22, 26, 0.035);
+  --sh-m: 0 2px 4px rgba(20, 22, 26, 0.045), 0 12px 32px rgba(20, 22, 26, 0.055);
+  --sh-l: 0 4px 8px rgba(20, 22, 26, 0.05), 0 24px 64px rgba(20, 22, 26, 0.08);
+  --ease: cubic-bezier(0.2, 0.9, 0.25, 1);
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--dc-ink);
+  /* Flat pure white, exactly as specified — no gradient, no tint. */
+  background: #ffffff;
+  container-type: inline-size;
+  container-name: dccost;
+}
+
+body[data-ds-dark-theme] .dshCostScope .dcDash,
+.dshCostScope[data-theme="dark"] .dcDash {
+  --dc-blue: #6f9bff;
+  --dc-blue-deep: #a9c2ff;
+  --dc-blue-soft: rgba(111, 155, 255, 0.10);
+  --dc-blue-line: rgba(111, 155, 255, 0.22);
+
+  --dc-ink: #e9ebf0;
+  --dc-ink-2: #b3bac6;
+  --dc-muted: #7d8593;
+  --dc-card: #17191e;
+  --dc-line: rgba(255, 255, 255, 0.07);
+  --dc-line-2: rgba(255, 255, 255, 0.12);
+
+  --dc-warn: #e0a33c;
+  --dc-warn-soft: rgba(224, 163, 60, 0.10);
+  --dc-danger: #e0796a;
+  --dc-danger-soft: rgba(224, 121, 106, 0.10);
+  --dc-ok: #6fbf95;
+
+  --sh-s: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --sh-m: 0 2px 4px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.32);
+  --sh-l: 0 4px 8px rgba(0, 0, 0, 0.45), 0 24px 64px rgba(0, 0, 0, 0.4);
+  background: #0e1013;
+}
+
+/* ---- Head: quiet, airy, no chrome ---- */
+.dshCostScope .dcDashHead {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 26px clamp(20px, 2.4vw, 38px) 10px;
+}
+
+.dshCostScope .dcDashHeadTop { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-width: 0; }
+.dshCostScope .dcDashTitleWrap { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+
+/* Product lockup: the mark carries its own violet, so the tile stays neutral —
+ * a tinted tile behind a tinted logo muddies both. */
+.dshCostScope .dcDashBrand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+
+.dshCostScope .dcDashBrandMark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--dc-card);
+  box-shadow: inset 0 0 0 1px var(--dc-line), var(--sh-s);
+}
+
+.dshCostScope .dcDashBrandMark img { display: block; }
+
+.dshCostScope .dcDashTitle {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--dc-ink);
+  white-space: nowrap;
+}
+
+.dshCostScope .dcDashSub {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dc-muted);
+  white-space: nowrap;
+}
+
+.dshCostScope .dcDashHeadActions { display: flex; align-items: center; gap: 8px; flex: none; }
+.dshCostScope .dcDashNavRow { display: flex; align-items: center; gap: 14px; min-width: 0; }
+
+/* Tabs: the C prototype's pill segment, but flat on white. */
+.dshCostScope .dcDashNav {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #f5f6f9;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+body[data-ds-dark-theme] .dshCostScope .dcDashNav { background: rgba(255, 255, 255, 0.05); }
+.dshCostScope .dcDashNav::-webkit-scrollbar { display: none; }
+
+.dshCostScope .dcDashNavBtn {
+  appearance: none;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dc-ink-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 300ms var(--ease), color 300ms var(--ease), box-shadow 300ms var(--ease);
+}
+
+.dshCostScope .dcDashNavBtn svg { opacity: 0.75; }
+.dshCostScope .dcDashNavBtn:hover { color: var(--dc-ink); }
+
+.dshCostScope .dcDashNavBtn[data-active="true"] {
+  background: var(--dc-card);
+  color: var(--dc-ink);
+  font-weight: 500;
+  box-shadow: var(--sh-s);
+}
+
+.dshCostScope .dcDashSearch {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: min(250px, 28vw);
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--dc-line);
+  background: var(--dc-card);
+  color: var(--dc-muted);
+  box-shadow: var(--sh-s);
+  transition: box-shadow 300ms var(--ease), border-color 300ms var(--ease);
+}
+
+.dshCostScope .dcDashSearch:focus-within {
+  border-color: var(--dc-blue-line);
+  box-shadow: var(--sh-m);
+}
+
+.dshCostScope .dcDashSearch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--dc-ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+.dshCostScope .dcDashSearch button { border: 0; background: transparent; color: var(--dc-muted); cursor: pointer; font-size: 13px; line-height: 1; }
+
+.dshCostScope .dcDashBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px clamp(20px, 2.4vw, 38px) 56px;
+  /* The panel scrolls, but shows no track: a permanent bar down the side of a
+   * card-based surface reads as browser chrome. The wheel, keyboard and
+   * touch still scroll — only the indicator is gone. */
+  scrollbar-width: none;
+}
+
+.dshCostScope .dcDashBody::-webkit-scrollbar { width: 0; height: 0; }
+
+.dshCostScope .dcDashPage {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 1520px;
+  margin: 0 auto;
+  animation: dc-page-in 520ms var(--ease);
+}
+
+@keyframes dc-page-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dshCostScope .dcDashPage { animation: none; } }
+
+/* ---- The card material ---- */
+.dshCostScope .dcDashOverline {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dc-muted);
+}
+
+.dshCostScope .dcDashCard,
+.dshCostScope .dcToolCard,
+.dshCostScope .dcBudgetCard,
+.dshCostScope .dcDashStat,
+.dshCostScope .dcSessionHero {
+  position: relative;
+  border-radius: 24px;
+  border: 1px solid var(--dc-line);
+  background: var(--dc-card);
+  box-shadow: var(--sh-m);
+  min-width: 0;
+  transition: transform 350ms var(--ease), box-shadow 350ms var(--ease), border-color 350ms var(--ease);
+}
+
+.dshCostScope .dcDashCard:hover,
+.dshCostScope .dcToolCard:hover,
+.dshCostScope .dcBudgetCard:hover,
+.dshCostScope .dcDashStat:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sh-l);
+}
+
+.dshCostScope .dcDashCard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 26px 28px;
+}
+
+.dshCostScope .dcDashCardHead { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-width: 0; }
+
+.dshCostScope .dcDashCardHead h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--dc-ink);
+}
+
+.dshCostScope .dcDashCardActions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.dshCostScope .dcDashGrid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.dshCostScope .dcDashToolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dshCostScope .dcDashSpacer { flex: 1; }
+.dshCostScope .dcDashDates { display: inline-flex; align-items: center; gap: 6px; color: var(--dc-muted); font-size: 12px; }
+
+/* ---- Date field: the panel's own calendar, never the browser's ---- */
+.dshCostScope .dcDateField { position: relative; display: inline-block; }
+
+.dshCostScope .dcDateBtn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--dc-line-2);
+  background: var(--dc-card);
+  color: var(--dc-ink);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  box-shadow: var(--sh-s);
+  transition: box-shadow 300ms var(--ease), border-color 300ms var(--ease);
+}
+
+.dshCostScope .dcDateBtn:hover { box-shadow: var(--sh-m); }
+.dshCostScope .dcDateBtn svg { color: var(--dc-muted); flex: none; }
+.dshCostScope .dcDateBtn[aria-expanded="true"] { border-color: var(--dc-blue-line); box-shadow: 0 0 0 3px var(--dc-blue-soft); }
+.dshCostScope .dcDateBtnText { letter-spacing: 0.01em; }
+
+.dshCostScope .dcDatePop {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 40;
+  width: 268px;
+  padding: 14px 14px 10px;
+  border-radius: 18px;
+  border: 1px solid var(--dc-line);
+  background: var(--dc-card);
+  box-shadow: var(--sh-l);
+  animation: dc-tip-in 180ms var(--ease);
+}
+
+.dshCostScope .dcDatePopHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.dshCostScope .dcDatePopTitle { font-size: 12.5px; font-weight: 600; color: var(--dc-ink); letter-spacing: -0.01em; }
+
+.dshCostScope .dcDateNav {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dc-ink-2);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 250ms var(--ease), color 250ms var(--ease);
+}
+
+.dshCostScope .dcDateNav:hover { background: #f5f6f9; color: var(--dc-ink); }
+body[data-ds-dark-theme] .dshCostScope .dcDateNav:hover { background: rgba(255, 255, 255, 0.06); }
+
+.dshCostScope .dcDateGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.dshCostScope .dcDateWeekday {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--dc-muted);
+}
+
+.dshCostScope .dcDateBlank { height: 30px; }
+
+.dshCostScope .dcDateCell {
+  appearance: none;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dc-ink-2);
+  font: inherit;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 220ms var(--ease), color 220ms var(--ease);
+}
+
+.dshCostScope .dcDateCell:hover { background: #f5f6f9; color: var(--dc-ink); }
+body[data-ds-dark-theme] .dshCostScope .dcDateCell:hover { background: rgba(255, 255, 255, 0.06); }
+.dshCostScope .dcDateCell[data-today="true"] { color: var(--dc-blue); font-weight: 600; }
+.dshCostScope .dcDateCell[data-selected="true"] {
+  background: var(--dc-blue);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(37, 87, 214, 0.28);
+}
+.dshCostScope .dcDateCell[data-selected="true"]:hover { background: var(--dc-blue); color: #ffffff; }
+.dshCostScope .dcDateCell:disabled { color: var(--dc-line-2); cursor: default; background: transparent; }
+
+.dshCostScope .dcDatePopFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--dc-line);
+}
+
+.dshCostScope .dcDashDates input,
+.dshCostScope .dcBudgetFormGrid input,
+.dshCostScope .dcBudgetFormGrid select,
+.dshCostScope .dcRateRow input {
+  border: 1px solid var(--dc-line-2);
+  border-radius: 999px;
+  background: var(--dc-card);
+  color: var(--dc-ink);
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 12px;
+  outline: 0;
+  transition: border-color 300ms var(--ease), box-shadow 300ms var(--ease);
+}
+
+.dshCostScope .dcDashDates input:focus,
+.dshCostScope .dcBudgetFormGrid input:focus,
+.dshCostScope .dcBudgetFormGrid select:focus,
+.dshCostScope .dcRateRow input:focus {
+  border-color: var(--dc-blue-line);
+  box-shadow: 0 0 0 3px var(--dc-blue-soft);
+}
+
+.dshCostScope .dcDashBtn {
+  appearance: none;
+  border: 1px solid var(--dc-line-2);
+  border-radius: 999px;
+  padding: 7px 16px;
+  background: var(--dc-card);
+  color: var(--dc-ink-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: var(--sh-s);
+  transition: box-shadow 300ms var(--ease), transform 300ms var(--ease), color 300ms var(--ease);
+}
+
+.dshCostScope .dcDashBtn:hover { box-shadow: var(--sh-m); transform: translateY(-1px); color: var(--dc-ink); }
+.dshCostScope .dcDashBtn:disabled { opacity: 0.5; cursor: default; transform: none; }
+
+.dshCostScope .dcDashLink { appearance: none; border: 0; background: transparent; padding: 0; color: var(--dc-blue); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
+.dshCostScope .dcDashLink:hover { text-decoration: underline; text-underline-offset: 3px; }
+.dshCostScope .dcDashLinkDanger { appearance: none; border: 0; background: transparent; padding: 0; color: var(--dc-danger); font: inherit; font-size: 11.5px; cursor: pointer; }
+.dshCostScope .dcDashBack { appearance: none; border: 0; background: transparent; padding: 0; color: var(--dc-blue); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+
+.dshCostScope .dcDashPeak,
+.dshCostScope .dcDashMetric { font-size: 11.5px; color: var(--dc-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dshCostScope .dcDashMetric { color: var(--dc-ink); font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.dshCostScope .dcDashHint { margin: 0; font-size: 11.5px; line-height: 1.75; color: var(--dc-muted); }
+.dshCostScope .dcDashErrorText { margin: 0; color: var(--dc-danger); font-size: 11.5px; }
+.dshCostScope .dcDashSaved { color: var(--dc-ok); font-size: 11.5px; font-weight: 600; }
+
+.dshCostScope .dcDashFoot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 2px 4px 0; font-size: 11.5px; color: var(--dc-muted); }
+.dshCostScope .dcDashFootMeta { font-variant-numeric: tabular-nums; }
+
+.dshCostScope .dcDashError {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 18px; border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--dc-danger) 22%, transparent);
+  background: var(--dc-danger-soft);
+  color: var(--dc-danger); font-size: 12px;
+  box-shadow: var(--sh-s);
+}
+
+.dshCostScope .dcDashNotice {
+  margin: 0; padding: 12px 16px; border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--dc-warn) 18%, transparent);
+  background: var(--dc-warn-soft);
+  color: var(--dc-warn); font-size: 11.5px; line-height: 1.65;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dshCostScope .dcDashNoticeAction {
+  appearance: none; border: 0; background: transparent; padding: 0;
+  color: var(--dc-warn); font: inherit; font-size: 11.5px; font-weight: 600;
+  cursor: pointer; text-align: left;
+}
+
+.dshCostScope .dcDashNoticeAction:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.dshCostScope .dcDashLoading { display: flex; flex-direction: column; gap: 14px; }
+
+.dshCostScope .dcDashLoading span {
+  height: 96px; border-radius: 24px;
+  background: linear-gradient(90deg, #f4f5f8 25%, #fbfbfd 45%, #f4f5f8 65%);
+  background-size: 220% 100%;
+  animation: dc-shimmer 1.3s linear infinite;
+}
+
+body[data-ds-dark-theme] .dshCostScope .dcDashLoading span {
+  background: linear-gradient(90deg, #1b1d23 25%, #22252c 45%, #1b1d23 65%);
+  background-size: 220% 100%;
+}
+
+@keyframes dc-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) { .dshCostScope .dcDashLoading span { animation: none; } }
+
+.dshCostScope .dc-dashEmpty { margin: 0; padding: 34px 0; color: var(--dc-muted); font-size: 12.5px; text-align: center; }
+
+/* ---- Page roots: every page stacks its blocks with the same rhythm ---- */
+.dshCostScope .dcOverview,
+.dshCostScope .dcAnalysis,
+.dshCostScope .dcSessions,
+.dshCostScope .dcSessionsDetail,
+.dshCostScope .dcTools,
+.dshCostScope .dcBudgets,
+.dshCostScope .dcPrices,
+.dshCostScope .dcSettings {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* ---- Overview: sticky side column + flowing main (the C grid) ---- */
+.dshCostScope .dcOvGrid {
+  display: grid;
+  grid-template-columns: minmax(300px, 372px) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.dshCostScope .dcOvSide {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dshCostScope .dcOvMain { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+/* Hero card: the big number, the ring, the meta ledger. */
+.dshCostScope .dcHero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 26px 26px 22px;
+  border-radius: 26px;
+  overflow: hidden;
+  border: 1px solid var(--dc-line);
+  background: var(--dc-card);
+  box-shadow: var(--sh-l);
+}
+
+.dshCostScope .dcHero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(360px 200px at 90% -20%, var(--dc-blue-soft), transparent 70%);
+}
+
+.dshCostScope .dcHeroMain { position: relative; display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.dshCostScope .dcHeroOverline { font-size: 10.5px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dc-muted); }
+
+.dshCostScope .dcHeroNumber {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 16px;
+  min-width: 0;
+}
+
+.dshCostScope .dcHeroNumber strong {
+  font-size: clamp(36px, 3.4vw, 48px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  color: var(--dc-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.dshCostScope .dcHeroNumber .dcHeroSpark { margin-left: auto; align-self: flex-end; flex: none; opacity: 0.9; }
+
+.dshCostScope .dcHeroHint {
+  display: block;
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--dc-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.dshCostScope .dcHeroBudget {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--dc-line);
+}
+
+.dshCostScope .dcHeroRingRow {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.dshCostScope .dcHeroRing { position: relative; width: 104px; height: 104px; display: grid; place-items: center; flex: none; }
+.dshCostScope .dcHeroRing svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.dshCostScope .dcHeroRingTrack { fill: none; stroke: var(--dc-line); stroke-width: 9; }
+.dshCostScope .dcHeroRingFill {
+  fill: none;
+  stroke: var(--dc-blue);
+  stroke-width: 9;
+  stroke-linecap: round;
+  transition: stroke-dasharray 1.6s var(--ease) 0.2s, stroke 0.5s;
+}
+.dshCostScope .dcHero[data-level="warn"] .dcHeroRingFill { stroke: var(--dc-warn); }
+.dshCostScope .dcHero[data-level="critical"] .dcHeroRingFill { stroke: var(--dc-danger); }
+.dshCostScope .dcHeroRing span {
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--dc-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.dshCostScope .dcHeroMeta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.dshCostScope .dcHeroMetaLine {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--dc-line-2);
+  font-size: 12px;
+}
+.dshCostScope .dcHeroMetaLine:last-of-type { border-bottom: 0; }
+.dshCostScope .dcHeroMetaLine span { color: var(--dc-muted); font-size: 11.5px; white-space: nowrap; }
+.dshCostScope .dcHeroMetaLine b { color: var(--dc-ink); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+
+.dshCostScope .dcHeroWarn {
+  display: block;
+  margin-top: 10px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--dc-warn-soft);
+  color: var(--dc-warn);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.dshCostScope .dcHeroWarn[data-tone="muted"] { background: var(--dc-blue-soft); color: var(--dc-blue); }
+.dshCostScope .dcHeroWarn[data-tone="danger"] { background: var(--dc-danger-soft); color: var(--dc-danger); }
+.dshCostScope .dcHeroWarn b { font-weight: 600; }
+
+.dshCostScope .dcHeroStats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  min-width: 0;
+}
+
+.dshCostScope .dcHeroStat {
+  appearance: none;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 18px 19px;
+  border-radius: 18px;
+  border: 1px solid var(--dc-line);
+  background: var(--dc-card);
+  color: inherit;
+  font: inherit;
+  min-width: 0;
+  cursor: pointer;
+  box-shadow: var(--sh-s);
+  transition: transform 350ms var(--ease), box-shadow 350ms var(--ease);
+}
+
+.dshCostScope .dcHeroStat:hover { transform: translateY(-2px); box-shadow: var(--sh-m); }
+.dshCostScope .dcHeroStat[data-wide="true"] { grid-column: 1 / -1; }
+
+.dshCostScope .dcHeroStatLabel { font-size: 10.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dc-muted); }
+.dshCostScope .dcHeroStatValue { margin-top: 8px; font-size: 21px; font-weight: 600; letter-spacing: -0.03em; color: var(--dc-ink); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dshCostScope .dcHeroStatHint { margin-top: 3px; font-size: 11px; color: var(--dc-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.dshCostScope .dcDashSplit { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.dshCostScope .dcTrendCard { min-height: 300px; }
+.dshCostScope .dcTrendCard .dcChart { flex: 1; min-height: 0; display: flex; }
+.dshCostScope .dcTrendCard .dcChart svg { height: 100%; min-height: 210px; flex: 1; }
+
+/* Insight strip: the C prototype's closing note. */
+.dshCostScope .dcInsight {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 20px 22px;
+  border-radius: 18px;
+  border: 1px solid var(--dc-line);
+  background: var(--dc-card);
+  box-shadow: var(--sh-s);
+}
+
+.dshCostScope .dcInsightIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--dc-blue-soft);
+  color: var(--dc-blue);
+}
+
+.dshCostScope .dcInsight p { margin: 0; font-size: 12.5px; line-height: 1.85; color: var(--dc-ink-2); }
+.dshCostScope .dcInsight p b { color: var(--dc-ink); font-weight: 600; }
+
+/* ---- KPI tiles ---- */
+.dshCostScope .dcDashStats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+
+.dshCostScope .dcDashStat {
+  appearance: none;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 20px 21px;
+  border-radius: 20px;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}
+
+.dshCostScope button.dcDashStat { cursor: pointer; }
+
+.dshCostScope .dcDashStatLabel { font-size: 10.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dc-muted); }
+.dshCostScope .dcDashStatValue { margin-top: 9px; font-size: 24px; font-weight: 600; letter-spacing: -0.032em; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--dc-ink); }
+.dshCostScope .dcDashStatHint { margin-top: 4px; font-size: 11px; color: var(--dc-muted); }
+.dshCostScope .dcDashStat[data-tone="warn"] .dcDashStatValue { color: var(--dc-warn); }
+
+/* ---- Budget bar ---- */
+.dshCostScope .dcDashBudget {
+  display: flex; flex-direction: column; gap: 9px;
+  padding: 20px 22px; border-radius: 20px;
+  border: 1px solid var(--dc-line);
+  background: var(--dc-card);
+  box-shadow: var(--sh-s);
+}
+
+.dshCostScope .dcDashBudgetHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.dshCostScope .dcDashBudgetAmount { font-size: 13px; font-weight: 600; color: var(--dc-ink); font-variant-numeric: tabular-nums; }
+.dshCostScope .dcDashBudgetTrack, .dshCostScope .dcDashMeter { height: 6px; border-radius: 999px; background: #f2f4f8; overflow: hidden; }
+
+body[data-ds-dark-theme] .dshCostScope .dcDashBudgetTrack,
+body[data-ds-dark-theme] .dshCostScope .dcDashMeter { background: rgba(255, 255, 255, 0.07); }
+
+.dshCostScope .dcDashBudgetTrack > span,
+.dshCostScope .dcDashMeter > span { display: block; height: 100%; border-radius: 999px; background: var(--dc-blue); transition: width 1s var(--ease); }
+
+.dshCostScope .dcDashBudget[data-level="warn"] .dcDashBudgetTrack > span { background: var(--dc-warn); }
+.dshCostScope .dcDashBudget[data-level="critical"] .dcDashBudgetTrack > span { background: var(--dc-danger); }
+.dshCostScope .dcDashBudgetMeta { display: flex; justify-content: space-between; font-size: 11px; color: var(--dc-muted); }
+.dshCostScope .dcDashBudget > .dcDashLink { align-self: flex-start; }
+
+/* ---- Range pills: the C segmented control ---- */
+.dshCostScope .dcRangePills {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #f5f6f9;
+}
+
+body[data-ds-dark-theme] .dshCostScope .dcRangePills { background: rgba(255, 255, 255, 0.05); }
+
+.dshCostScope .dcRangePills button {
+  appearance: none; border: 0; border-radius: 999px;
+  height: 28px; padding: 0 13px;
+  background: transparent; color: var(--dc-ink-2);
+  font: inherit; font-size: 11.5px; font-weight: 400;
+  cursor: pointer; white-space: nowrap;
+  transition: background-color 300ms var(--ease), color 300ms var(--ease), box-shadow 300ms var(--ease);
+}
+
+.dshCostScope .dcRangePills button:hover { color: var(--dc-ink); }
+.dshCostScope .dcRangePills button[data-active="true"] {
+  background: var(--dc-card);
+  color: var(--dc-ink);
+  font-weight: 500;
+  box-shadow: var(--sh-s);
+}
+
+/* ---- Dimension tabs ---- */
+.dshCostScope .dcDashDimTabs { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 999px; background: #f5f6f9; }
+body[data-ds-dark-theme] .dshCostScope .dcDashDimTabs { background: rgba(255, 255, 255, 0.05); }
+
+.dshCostScope .dcDashDimTabs button {
+  appearance: none; border: 0; border-radius: 999px;
+  height: 26px; padding: 0 12px;
+  background: transparent; color: var(--dc-ink-2);
+  font: inherit; font-size: 11px; font-weight: 400; cursor: pointer;
+  transition: background-color 300ms var(--ease), color 300ms var(--ease), box-shadow 300ms var(--ease);
+}
+
+.dshCostScope .dcDashDimTabs button:hover { color: var(--dc-ink); }
+.dshCostScope .dcDashDimTabs button[data-active="true"] { background: var(--dc-card); color: var(--dc-ink); font-weight: 500; box-shadow: var(--sh-s); }
+
+/* ---- Bucket rows: swatch + name + amount + meter ---- */
+.dshCostScope .dcDashBuckets { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.dshCostScope .dcDashBucket { min-width: 0; }
+
+.dshCostScope .dcDashBucketBtn {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  align-items: center;
+  padding: 14px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  transition: background-color 300ms var(--ease);
+}
+
+.dshCostScope .dcDashBucketBtn:not(:disabled) { cursor: pointer; }
+.dshCostScope .dcDashBucketBtn:not(:disabled):hover { background: #fafbfd; }
+body[data-ds-dark-theme] .dshCostScope .dcDashBucketBtn:not(:disabled):hover { background: rgba(255, 255, 255, 0.04); }
+
+.dshCostScope .dcDashBucketTop { display: contents; }
+
+.dshCostScope .dcDashBucketName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--dc-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dshCostScope .dcDashBucketName::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: none;
+  background: var(--dc-blue);
+}
+
+.dshCostScope .dcDashBucket:nth-child(2) .dcDashBucketName::before { background: color-mix(in srgb, var(--dc-blue) 76%, #ffffff); }
+.dshCostScope .dcDashBucket:nth-child(3) .dcDashBucketName::before { background: color-mix(in srgb, var(--dc-blue) 54%, #ffffff); }
+.dshCostScope .dcDashBucket:nth-child(4) .dcDashBucketName::before { background: color-mix(in srgb, var(--dc-blue) 38%, #ffffff); }
+.dshCostScope .dcDashBucket:nth-child(n+5) .dcDashBucketName::before { background: color-mix(in srgb, var(--dc-blue) 24%, #ffffff); }
+
+.dshCostScope .dcDashBucketAmount {
+  font-family: var(--dc-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--dc-ink);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  flex: none;
+}
+
+.dshCostScope .dcDashBucketTrack {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 999px;
+  background: #f3f5f9;
+  overflow: hidden;
+}
+
+body[data-ds-dark-theme] .dshCostScope .dcDashBucketTrack { background: rgba(255, 255, 255, 0.07); }
+
+.dshCostScope .dcDashBucketTrack > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--dc-blue);
+  transition: width 1s var(--ease);
+}
+
+.dshCostScope .dcDashBucket:nth-child(2) .dcDashBucketTrack > span { background: color-mix(in srgb, var(--dc-blue) 76%, #ffffff); }
+.dshCostScope .dcDashBucket:nth-child(3) .dcDashBucketTrack > span { background: color-mix(in srgb, var(--dc-blue) 54%, #ffffff); }
+.dshCostScope .dcDashBucket:nth-child(4) .dcDashBucketTrack > span { background: color-mix(in srgb, var(--dc-blue) 38%, #ffffff); }
+.dshCostScope .dcDashBucket:nth-child(n+5) .dcDashBucketTrack > span { background: color-mix(in srgb, var(--dc-blue) 24%, #ffffff); }
+
+.dshCostScope .dcDashBucketMeta {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 12px;
+  font-size: 10.5px;
+  color: var(--dc-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Charts ---- */
+.dshCostScope .dcChart { position: relative; width: 100%; }
+.dshCostScope .dcChart svg { display: block; width: 100%; height: var(--dc-chart-h, 220px); overflow: visible; }
+.dshCostScope .dcChartGrid { stroke: var(--dc-line-2); stroke-width: 1; stroke-dasharray: 2 5; }
+.dshCostScope .dcChartArea { fill: var(--dc-blue-soft); }
+.dshCostScope .dcChartLine { fill: none; stroke: var(--dc-blue); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.dshCostScope .dcChartDot { fill: var(--dc-card); stroke: var(--dc-blue); stroke-width: 2; }
+.dshCostScope .dcChartTick { fill: var(--dc-muted); font-size: 9.5px; font-family: inherit; }
+.dshCostScope .dcSpark { display: block; overflow: visible; }
+.dshCostScope .dcSpark path { fill: none; stroke: var(--dc-blue); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
+
+/* Month calendar heat */
+.dshCostScope .dcHeat { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dshCostScope .dcHeatWeekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; color: var(--dc-muted); font-size: 10px; text-align: center; }
+.dshCostScope .dcHeatGrid2 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 5px; min-height: 150px; }
+
+.dshCostScope .dcHeatGrid2 .dcHeatCell {
+  display: flex; align-items: flex-end; justify-content: flex-start;
+  width: 100%; height: auto; min-height: 22px; padding: 5px 7px;
+  border-radius: 8px; box-sizing: border-box;
+  transition: transform 300ms var(--ease);
+}
+
+.dshCostScope .dcHeatGrid2 .dcHeatCell:hover { transform: translateY(-1px); }
+.dshCostScope .dcHeatGrid2 .dcHeatCell em { font-style: normal; font-size: 9.5px; color: var(--dc-muted); font-variant-numeric: tabular-nums; }
+.dshCostScope .dcHeatGrid2 .dcHeatCell[data-level="3"] em, .dshCostScope .dcHeatGrid2 .dcHeatCell[data-level="4"] em { color: #ffffff; }
+
+.dshCostScope .dcHeatCell { display: block; width: 10px; height: 10px; border-radius: 3px; background: #f3f5f9; }
+body[data-ds-dark-theme] .dshCostScope .dcHeatCell { background: rgba(255, 255, 255, 0.07); }
+.dshCostScope .dcHeatCell[data-level="1"] { background: color-mix(in srgb, var(--dc-blue) 16%, #ffffff); }
+.dshCostScope .dcHeatCell[data-level="2"] { background: color-mix(in srgb, var(--dc-blue) 36%, #ffffff); }
+.dshCostScope .dcHeatCell[data-level="3"] { background: color-mix(in srgb, var(--dc-blue) 62%, #ffffff); }
+.dshCostScope .dcHeatCell[data-level="4"] { background: var(--dc-blue); }
+.dshCostScope .dcHeatCell[data-level="pad"] { background: transparent; }
+.dshCostScope .dcHeatMeta { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--dc-muted); font-variant-numeric: tabular-nums; }
+.dshCostScope .dcHeatLegend { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Hover card */
+.dshCostScope .dcTip {
+  position: fixed; z-index: 80; box-sizing: border-box;
+  padding: 10px 13px; border-radius: 12px;
+  background: var(--dc-card);
+  border: 1px solid var(--dc-line);
+  box-shadow: var(--sh-m);
+  color: var(--dc-ink); font-size: 11px; pointer-events: none;
+  animation: dc-tip-in 200ms var(--ease);
+}
+
+@keyframes dc-tip-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.dshCostScope .dcTipTitle { font-size: 11.5px; font-weight: 600; margin-bottom: 4px; }
+.dshCostScope .dcTipRow { display: flex; justify-content: space-between; gap: 14px; color: var(--dc-muted); line-height: 1.7; }
+.dshCostScope .dcTipRow strong { color: var(--dc-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Donut */
+.dshCostScope .dcDonut { display: flex; align-items: center; gap: 20px; }
+.dshCostScope .dcDonut svg { width: 104px; height: 104px; flex: none; }
+.dshCostScope .dcDonutTrack { fill: none; stroke: var(--dc-line); stroke-width: 9; }
+.dshCostScope .dcDonutMain { fill: none; stroke: var(--dc-blue); stroke-width: 9; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 46px 46px; }
+.dshCostScope .dcDonutSub { fill: none; stroke: color-mix(in srgb, var(--dc-blue) 26%, #ffffff); stroke-width: 9; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 46px 46px; }
+.dshCostScope .dcDonutValue { fill: var(--dc-ink); font-size: 16px; font-weight: 600; }
+.dshCostScope .dcDonutLabel { fill: var(--dc-muted); font-size: 8.5px; }
+.dshCostScope .dcDonutLegend { display: flex; flex-direction: column; gap: 7px; font-size: 11.5px; color: var(--dc-ink-2); }
+.dshCostScope .dcDonutLegend span { display: inline-flex; align-items: center; gap: 7px; }
+.dshCostScope .dcDonutLegend i { width: 7px; height: 7px; border-radius: 2px; background: var(--dc-blue); }
+.dshCostScope .dcDonutLegend i[data-kind="sub"] { background: color-mix(in srgb, var(--dc-blue) 26%, #ffffff); }
+
+/* Split bar */
+.dshCostScope .dcSplit { display: flex; flex-direction: column; gap: 9px; }
+.dshCostScope .dcSplitBar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: #f3f5f9; }
+body[data-ds-dark-theme] .dshCostScope .dcSplitBar { background: rgba(255, 255, 255, 0.07); }
+.dshCostScope .dcSplitBar span { background: var(--dc-blue); }
+.dshCostScope .dcSplitBar span[data-tone="soft"] { background: color-mix(in srgb, var(--dc-blue) 26%, #ffffff); }
+.dshCostScope .dcSplitBar span[data-tone="warn"] { background: var(--dc-warn); }
+.dshCostScope .dcSplitLegend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--dc-muted); }
+.dshCostScope .dcSplitLegend span { display: inline-flex; align-items: center; gap: 6px; }
+.dshCostScope .dcSplitLegend i { width: 6px; height: 6px; border-radius: 2px; background: var(--dc-blue); }
+.dshCostScope .dcSplitLegend i[data-tone="soft"] { background: color-mix(in srgb, var(--dc-blue) 26%, #ffffff); }
+.dshCostScope .dcSplitLegend i[data-tone="warn"] { background: var(--dc-warn); }
+
+/* Key/value blocks */
+.dshCostScope .dcDashKV { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.dshCostScope .dcDashKVWide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dshCostScope .dcDashKV > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dshCostScope .dcDashKV span { font-size: 10.5px; color: var(--dc-muted); }
+.dshCostScope .dcDashKV strong { font-size: 13px; color: var(--dc-ink); font-variant-numeric: tabular-nums; }
+.dshCostScope .dcDashKV em { font-style: normal; font-size: 10.5px; color: var(--dc-muted); }
+
+/* Mini ranking lists */
+.dshCostScope .dcDashMiniList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.dshCostScope .dcDashMiniList li { display: grid; grid-template-columns: minmax(0, 1.4fr) auto auto 38px; align-items: center; gap: 12px; padding: 11px 8px; border-radius: 12px; min-width: 0; transition: background-color 300ms var(--ease); }
+.dshCostScope .dcDashMiniList li:hover { background: #fafbfd; }
+body[data-ds-dark-theme] .dshCostScope .dcDashMiniList li:hover { background: rgba(255, 255, 255, 0.04); }
+.dshCostScope .dcDashMiniBtn { display: grid; grid-template-columns: minmax(0, 1.4fr) auto auto 38px; align-items: center; gap: 12px; width: 100%; border: 0; background: transparent; color: inherit; font: inherit; padding: 0; cursor: pointer; text-align: left; }
+.dshCostScope .dcDashMiniMain { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.dshCostScope .dcDashMiniMain span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 500; color: var(--dc-ink); }
+.dshCostScope .dcDashMiniMain em { font-style: normal; font-family: var(--dc-mono); font-size: 10px; color: var(--dc-muted); white-space: nowrap; }
+.dshCostScope .dcDashMiniValue { font-family: var(--dc-mono); font-size: 12px; font-weight: 500; color: var(--dc-ink); font-variant-numeric: tabular-nums; }
+.dshCostScope .dcDashMiniBar { width: 58px; height: 3px; border-radius: 999px; background: #f3f5f9; overflow: hidden; }
+body[data-ds-dark-theme] .dshCostScope .dcDashMiniBar { background: rgba(255, 255, 255, 0.07); }
+.dshCostScope .dcDashMiniBar span { display: block; height: 100%; border-radius: 999px; background: var(--dc-blue); }
+.dshCostScope .dcDashMiniPct { font-size: 10px; color: var(--dc-muted); font-variant-numeric: tabular-nums; text-align: right; }
+
+/* ---- Tables: airy rows, no heavy rules ---- */
+.dshCostScope .dcTableWrap { overflow-x: auto; scrollbar-width: none; }
+.dshCostScope .dcTableWrap::-webkit-scrollbar { width: 0; height: 0; }
+.dshCostScope .dcTable { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; min-width: 700px; }
+
+.dshCostScope .dcTable th {
+  position: sticky; top: 0; z-index: 1; text-align: left;
+  font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--dc-muted); padding: 10px 12px;
+  background: var(--dc-card);
+  border-bottom: 1px solid var(--dc-line);
+  white-space: nowrap;
+}
+
+.dshCostScope .dcTable td { padding: 13px 12px; border-bottom: 1px solid var(--dc-line); color: var(--dc-ink-2); vertical-align: middle; }
+.dshCostScope .dcTable tbody tr:last-child td { border-bottom: 0; }
+.dshCostScope .dcTable .dcRowBtn { cursor: pointer; transition: background-color 300ms var(--ease); }
+.dshCostScope .dcTable .dcRowBtn:hover { background: #fafbfd; }
+body[data-ds-dark-theme] .dshCostScope .dcTable .dcRowBtn:hover { background: rgba(255, 255, 255, 0.04); }
+.dshCostScope .dcTable .dcRowBtn[data-current="true"] { background: var(--dc-blue-soft); }
+.dshCostScope .dcNum { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dshCostScope .dcMono { font-family: var(--dc-mono); font-size: 11px; color: var(--dc-muted); }
+.dshCostScope .dcMuted { color: var(--dc-muted); }
+.dshCostScope .dcStrong { color: var(--dc-ink); font-weight: 600; }
+
+.dshCostScope .dcChips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+
+.dshCostScope .dcChip {
+  display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+  background: #f5f6f9;
+  color: var(--dc-ink-2);
+  font-size: 10px; font-weight: 500; font-style: normal; white-space: nowrap;
+}
+
+body[data-ds-dark-theme] .dshCostScope .dcChip { background: rgba(255, 255, 255, 0.07); }
+.dshCostScope .dcChip[data-tone="warn"] { background: var(--dc-warn-soft); color: var(--dc-warn); }
+.dshCostScope .dcChip[data-tone="sub"] { background: #f5f6f9; color: var(--dc-muted); }
+.dshCostScope .dcChip[data-tone="accent"] { background: var(--dc-blue-soft); color: var(--dc-blue); }
+
+.dshCostScope .dcSessionName { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 500; color: var(--dc-ink); }
+.dshCostScope .dcSessionId { display: block; margin-top: 3px; font-size: 10px; color: var(--dc-muted); font-family: var(--dc-mono); }
+.dshCostScope .dcDot { width: 6px; height: 6px; border-radius: 50%; background: var(--dc-blue); box-shadow: 0 0 0 3px var(--dc-blue-soft); }
+
+.dshCostScope .dcSessionHero {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 22px;
+  padding: 26px 28px;
+  border-radius: 24px;
+}
+
+.dshCostScope .dcSessionTitle { margin: 6px 0 4px; font-size: 22px; font-weight: 600; letter-spacing: -0.03em; }
+.dshCostScope .dcSessionSub { margin: 0; font-size: 11.5px; color: var(--dc-muted); }
+.dshCostScope .dcSessionHeroStats { display: flex; gap: 28px; flex-wrap: wrap; }
+.dshCostScope .dcSessionHeroStats > div { display: flex; flex-direction: column; gap: 2px; }
+.dshCostScope .dcSessionHeroStats span { font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dc-muted); }
+.dshCostScope .dcSessionHeroStats strong { font-size: 18px; font-weight: 600; color: var(--dc-ink); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+/* ---- Tool cards ---- */
+.dshCostScope .dcToolGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(252px, 1fr)); gap: 18px; }
+.dshCostScope .dcToolCard { appearance: none; text-align: left; display: flex; flex-direction: column; gap: 12px; padding: 22px 22px 20px; color: inherit; font: inherit; cursor: pointer; }
+.dshCostScope .dcToolCardTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.dshCostScope .dcToolCardCost { font-family: var(--dc-mono); font-size: 15px; font-weight: 500; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; flex: none; color: var(--dc-ink); }
+.dshCostScope .dcToolCardBar { display: block; height: 4px; border-radius: 999px; background: #f3f5f9; overflow: hidden; }
+body[data-ds-dark-theme] .dshCostScope .dcToolCardBar { background: rgba(255, 255, 255, 0.07); }
+.dshCostScope .dcToolCardBar > span { display: block; height: 100%; border-radius: 999px; background: var(--dc-blue); transition: width 1s var(--ease); }
+.dshCostScope .dcToolCardMeta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 10.5px; color: var(--dc-muted); font-variant-numeric: tabular-nums; }
+.dshCostScope .dcToolName { display: inline-flex; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 500; color: var(--dc-ink); }
+.dshCostScope .dcToolDot { width: 8px; height: 8px; border-radius: 2px; background: var(--dc-blue); }
+
+/* ---- Budget cards ---- */
+.dshCostScope .dcBudgetGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.dshCostScope .dcBudgetCard { display: flex; flex-direction: column; gap: 12px; padding: 24px 24px 20px; }
+.dshCostScope .dcBudgetCardHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dshCostScope .dcBudgetCardTitle { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -0.02em; color: var(--dc-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshCostScope .dcBudgetCardFigure { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+.dshCostScope .dcBudgetCardFigure strong { font-size: 30px; font-weight: 600; letter-spacing: -0.04em; color: var(--dc-ink); font-variant-numeric: tabular-nums; }
+.dshCostScope .dcBudgetCardFigure span { font-size: 12px; color: var(--dc-muted); }
+.dshCostScope .dcBudgetCard[data-level="warn"] .dcBudgetCardFigure strong { color: var(--dc-warn); }
+.dshCostScope .dcBudgetCard[data-level="critical"] .dcBudgetCardFigure strong { color: var(--dc-danger); }
+.dshCostScope .dcBudgetCard[data-level="warn"] .dcDashBudgetTrack > span { background: var(--dc-warn); }
+.dshCostScope .dcBudgetCard[data-level="critical"] .dcDashBudgetTrack > span { background: var(--dc-danger); }
+.dshCostScope .dcBudgetCardStats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dshCostScope .dcBudgetCardStats > div { display: flex; flex-direction: column; gap: 2px; }
+.dshCostScope .dcBudgetCardStats span { font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dc-muted); }
+.dshCostScope .dcBudgetCardStats strong { font-size: 13px; color: var(--dc-ink); font-variant-numeric: tabular-nums; }
+.dshCostScope .dcBudgetCardFoot { display: flex; justify-content: flex-end; padding-top: 4px; }
+
+.dshCostScope .dcBudgetFormGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.dshCostScope .dcBudgetFormGrid label { display: flex; flex-direction: column; gap: 6px; font-size: 10.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dc-muted); min-width: 0; }
+.dshCostScope .dcBudgetFormActions { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.dshCostScope .dcBudgetList { display: flex; flex-direction: column; gap: 14px; }
+
+/* ---- Prices ---- */
+.dshCostScope .dcRateRow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dshCostScope .dcRateRow label { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dc-ink-2); }
+.dshCostScope .dcRateRow input { width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Text inputs read as plain numbers: no spinner chrome, no step arrows. */
+.dshCostScope .dcRateRow input::-webkit-outer-spin-button,
+.dshCostScope .dcRateRow input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+
+/* Add-model row: one inline form under the table head. */
+/* The add-model form: a two-row grid, not a wrapping flex row.
+ *
+ * The fields used to sit in one `flex-wrap` row with the submit button pushed
+ * by `margin-left: auto`; at the panel's narrower widths the button wrapped
+ * onto the same line as the last input and overlapped it. A grid states the
+ * columns up front and puts the actions on their own row, so the layout cannot
+ * collapse into an overlap at any width. */
+.dshCostScope .dcAddModel {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.6fr) repeat(4, minmax(84px, 1fr));
+  gap: 14px 12px;
+  align-items: end;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--dc-blue-line);
+  background: var(--dc-blue-soft);
+}
+
+.dshCostScope .dcAddModel label { display: flex; flex-direction: column; gap: 5px; font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dc-muted); min-width: 0; }
+.dshCostScope .dcAddModel input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--dc-line-2);
+  border-radius: 999px;
+  background: var(--dc-card);
+  color: var(--dc-ink);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  padding: 7px 12px;
+  outline: 0;
+  transition: border-color 300ms var(--ease), box-shadow 300ms var(--ease);
+}
+.dshCostScope .dcAddModel input:focus { border-color: var(--dc-blue-line); box-shadow: 0 0 0 3px var(--dc-blue-soft); }
+
+/* Actions own the second row, right-aligned, never sharing a line with a
+ * field. */
+.dshCostScope .dcAddModelFoot {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.dshCostScope .dcAddModelFoot .dcDashErrorText { margin-right: auto; }
+/* Built-in rows: collapsed by default, visually subordinate to the user's own
+ * table — the summary reads as a reference note, not as content. */
+.dshCostScope .dcBuiltinPrices {
+  margin-top: 4px;
+  border-top: 1px solid var(--dc-line);
+  padding-top: 12px;
+}
+
+.dshCostScope .dcBuiltinPrices > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  cursor: pointer;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--dc-ink-2);
+  list-style: none;
+  padding: 4px 2px;
+  border-radius: 8px;
+  transition: color 200ms var(--ease);
+}
+
+.dshCostScope .dcBuiltinPrices > summary::-webkit-details-marker { display: none; }
+.dshCostScope .dcBuiltinPrices > summary::before {
+  content: '›';
+  display: inline-block;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--dc-muted);
+  transition: transform 220ms var(--ease);
+  transform-origin: 50% 50%;
+}
+.dshCostScope .dcBuiltinPrices[open] > summary::before { transform: rotate(90deg); }
+.dshCostScope .dcBuiltinPrices > summary:hover { color: var(--dc-ink); }
+.dshCostScope .dcBuiltinHint { font-size: 10.5px; color: var(--dc-muted); font-weight: 400; }
+.dshCostScope .dcBuiltinPrices[open] > summary { margin-bottom: 8px; }
+
+.dshCostScope .dcPriceModel { display: block; font-weight: 500; color: var(--dc-ink); }
+.dshCostScope .dcPriceProvider { display: block; margin-top: 2px; font-size: 10px; color: var(--dc-muted); font-family: var(--dc-mono); }
+
+/* Routes with no price rule: what the user has to add, named. */
+.dshCostScope .dcMissingRoutes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--dc-line);
+}
+
+.dshCostScope .dcMissingRoutes .dcDashHint { margin: 0; }
+
+.dshCostScope .dcMissingRouteList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+
+.dshCostScope .dcMissingRouteList li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--dc-warn-soft);
+  min-width: 0;
+}
+
+.dshCostScope .dcMissingRouteRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Suggestions: resting chips are muted; hovering or focusing brings one
+ * forward, so the row reads as "these are available" without shouting. */
+.dshCostScope .dcMissingRouteSuggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.dshCostScope .dcMissingSuggestLabel {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dc-muted);
+  margin-right: 2px;
+}
+
+.dshCostScope .dcSuggestChip {
+  appearance: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--dc-line-2);
+  background: var(--dc-card);
+  color: var(--dc-ink-2);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  opacity: 0.62;
+  transition: opacity 200ms var(--ease), border-color 200ms var(--ease),
+    box-shadow 200ms var(--ease), transform 200ms var(--ease), color 200ms var(--ease);
+}
+
+.dshCostScope .dcSuggestChip:hover,
+.dshCostScope .dcSuggestChip:focus,
+.dshCostScope .dcSuggestChip:focus-visible {
+  opacity: 1;
+  color: var(--dc-ink);
+  border-color: var(--dc-blue-line);
+  box-shadow: var(--sh-s);
+  transform: translateY(-1px);
+}
+
+.dshCostScope .dcSuggestChip:disabled { opacity: 0.4; cursor: default; transform: none; }
+.dshCostScope .dcSuggestChipName { font-weight: 500; }
+.dshCostScope .dcSuggestChipRate { font-family: var(--dc-mono); font-size: 10px; color: var(--dc-muted); }
+.dshCostScope .dcSuggestChip:hover .dcSuggestChipRate { color: var(--dc-blue); }
+
+.dshCostScope .dcMissingRouteName { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.dshCostScope .dcMissingRouteName b { font-size: 12.5px; font-weight: 600; color: var(--dc-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshCostScope .dcMissingRouteName em { font-style: normal; font-family: var(--dc-mono); font-size: 10px; color: var(--dc-warn); white-space: nowrap; }
+.dshCostScope .dcMissingRouteMeta { font-size: 10.5px; color: var(--dc-warn); font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+
+/* ---- Settings: theme cards with a live preview ---- */
+.dshCostScope .dcThemeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.dshCostScope .dcThemeCard {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid var(--dc-line-2);
+  background: var(--dc-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow 300ms var(--ease), border-color 300ms var(--ease), transform 350ms var(--ease);
+}
+
+.dshCostScope .dcThemeCard:hover { box-shadow: var(--sh-m); transform: translateY(-2px); }
+.dshCostScope .dcThemeCard[data-active="true"] { border-color: var(--dc-blue); box-shadow: 0 0 0 3px var(--dc-blue-soft), var(--sh-m); }
+
+.dshCostScope .dcThemePreview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 96px;
+  padding: 12px;
+  border-radius: 12px;
+  margin-bottom: 6px;
+  overflow: hidden;
+}
+
+.dshCostScope .dcThemePreview[data-theme-preview="light"] { background: #ffffff; border: 1px solid #eef0f4; }
+.dshCostScope .dcThemePreview[data-theme-preview="dark"] { background: #0e1013; border: 1px solid rgba(255, 255, 255, 0.09); }
+
+.dshCostScope .dcThemePreviewBar { display: block; height: 10px; border-radius: 999px; width: 52%; }
+.dshCostScope .dcThemePreview[data-theme-preview="light"] .dcThemePreviewBar { background: #e7eaf1; }
+.dshCostScope .dcThemePreview[data-theme-preview="dark"] .dcThemePreviewBar { background: #262a33; }
+
+.dshCostScope .dcThemePreviewCard { display: block; flex: 1; border-radius: 10px; }
+.dshCostScope .dcThemePreview[data-theme-preview="light"] .dcThemePreviewCard { background: #f5f6f9; }
+.dshCostScope .dcThemePreview[data-theme-preview="dark"] .dcThemePreviewCard { background: #1a1d24; }
+
+.dshCostScope .dcThemeLabel { font-size: 13px; font-weight: 600; color: var(--dc-ink); }
+.dshCostScope .dcThemeHint { font-size: 11px; color: var(--dc-muted); }
+
+/* ---- Responsive: follows the panel's own width ---- */
+@container dccost (max-width: 980px) {
+  .dshCostScope .dcOvGrid { grid-template-columns: 1fr; }
+  .dshCostScope .dcOvSide { position: static; }
+  .dshCostScope .dcDashSplit { grid-template-columns: 1fr; }
+  .dshCostScope .dcDashStats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dshCostScope .dcBudgetFormGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dshCostScope .dcDashKVWide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dshCostScope .dcDashGrid2 { grid-template-columns: 1fr; }
+  .dshCostScope .dcDashCard { padding: 22px 22px; }
+  /* Five fields will not fit one row here; two per row keeps every input wide
+   * enough to read a rate in. */
+  .dshCostScope .dcAddModel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dshCostScope .dcAddModel > label:first-child { grid-column: 1 / -1; }
+}
+
+@container dccost (max-width: 820px) {
+  .dshCostScope .dcDashNavRow { flex-wrap: wrap; }
+  .dshCostScope .dcDashSearch { width: 100%; margin-left: 0; }
+  .dshCostScope .dcSessionHero { flex-direction: column; }
+  .dshCostScope .dcHeroStats { grid-template-columns: 1fr 1fr; }
+}
+
+@container dccost (max-width: 620px) {
+  .dshCostScope .dcDashStats { grid-template-columns: 1fr; }
+  .dshCostScope .dcBudgetFormGrid { grid-template-columns: 1fr; }
+  .dshCostScope .dcDashTitle { font-size: 17px; }
+  .dshCostScope .dcHero { padding: 24px 22px 22px; border-radius: 22px; }
+  .dshCostScope .dcHeroRingRow { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .dshCostScope .dcDashCard { padding: 20px 18px; border-radius: 20px; }
+  .dshCostScope .dcDashCardHead { flex-wrap: wrap; gap: 10px; }
+}

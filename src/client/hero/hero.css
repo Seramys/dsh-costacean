@@ -1,0 +1,787 @@
+/* The home's activity strip and optical scene.
+ *
+ * The card sits under the composer on the blank home. It is `position: fixed`,
+ * so it never enters the conversation's layout — the host's spacing, scrolling
+ * and composer placement are untouched. The page background is driven
+ * separately by the `data-dsh-costacean-*` attributes on <body>, and the aurora /
+ * grid light is one absolutely-positioned layer *behind* the host's home whale
+ * canvas (negative z-index, painted above the conversation background).
+ */
+
+.dshCostHeat {
+  /* The year matrix: one cell per day. */
+  --heat-cell: 12px;
+  --heat-label: 14px;
+  --heat-gap: 2px;
+  --heat-axis: 15px;
+
+  position: fixed;
+  /* Fallback before the composer is measured: centred, bottom-docked. The
+   * component replaces left/top/width/transform with values measured from
+   * `[data-composer-card]` so the card never overlaps the input box. */
+  left: 50%;
+  transform: translateX(-50%);
+  transform-origin: top center;
+  bottom: 26px;
+  z-index: 20;
+  width: min(880px, calc(100vw - 420px));
+  /* Fixed frame: exactly the year view's height. Switching 日/周/月 only
+   * swaps the body content; the card itself never moves or resizes. */
+  height: 196px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 16px 10px;
+  border-radius: 14px;
+  background: var(--dc-surface, #ffffff);
+  border: 1px solid var(--dc-line, #eceef3);
+  box-shadow: 0 6px 24px rgba(16, 24, 40, 0.06);
+  color: var(--dc-ink, #16181d);
+  font-family: "Segoe UI Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+body[data-ds-dark-theme] .dshCostHeat {
+  --dc-surface: #1b1d24;
+  --dc-line: rgba(255, 255, 255, 0.07);
+  --dc-ink: #e9ebf1;
+  --dc-ink-muted: #878e9c;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* Only the blank home shows it; a live session keeps its own floor. */
+body:not([data-dsh-costacean-hero="true"]) .dshCostHeat { display: none; }
+
+.dshCostHeat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dshCostHeat-headMain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dshCostHeat-title {
+  margin: 0;
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--dc-ink, #16181d);
+}
+
+/* 日 / 周 / 月 / 年 — one segmented control; the active unit is the matrix. */
+.dshCostHeat-units {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(79, 70, 229, 0.07);
+}
+
+.dshCostHeat-unit {
+  appearance: none;
+  border: 0;
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dc-ink-muted, #8b93a1);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dshCostHeat-unit:hover { color: var(--dc-ink, #16181d); }
+
+.dshCostHeat-unit[data-active="true"] {
+  background: var(--dc-surface, #ffffff);
+  color: var(--dc-accent, #4f46e5);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1);
+}
+
+body[data-ds-dark-theme] .dshCostHeat-units { background: rgba(255, 255, 255, 0.06); }
+body[data-ds-dark-theme] .dshCostHeat-unit[data-active="true"] { background: var(--dc-surface, #1b1d24); }
+
+.dshCostHeat-meta {
+  font-size: 11px;
+  color: var(--dc-ink-muted, #8b93a1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The fixed frame's middle: every unit fills this same box. */
+.dshCostHeat-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.dshCostHeat-body > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.dshCostHeat-plot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* Top axis: month names over the week columns, month names over the 12 month
+   columns, year names over the year cells. Same grid template as the matrix,
+   so the labels ride their exact column. */
+.dshCostHeat-axis {
+  display: grid;
+  align-items: start;
+  /* Same column rhythm as the matrix, or the month labels drift inward. */
+  gap: var(--heat-gap);
+  height: var(--heat-axis);
+  font-size: 9.5px;
+  line-height: 1;
+  color: var(--dc-ink-muted, #8b93a1);
+}
+
+.dshCostHeat-axisLabel {
+  grid-row: 1;
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.dshCostHeat-grid {
+  display: grid;
+  align-items: center;
+  gap: var(--heat-gap);
+}
+
+.dshCostHeat-rowLabel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--dc-ink-muted, #8b93a1);
+  text-align: center;
+}
+
+.dshCostHeat-cell {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: rgba(79, 70, 229, 0.08);
+  transition: transform 120ms ease, background 120ms ease;
+}
+
+body[data-ds-dark-theme] .dshCostHeat-cell { background: rgba(124, 112, 245, 0.12); }
+
+.dshCostHeat-cell[data-level="1"] { background: color-mix(in oklch, var(--dc-accent, #4f46e5) 26%, transparent); }
+.dshCostHeat-cell[data-level="2"] { background: color-mix(in oklch, var(--dc-accent, #4f46e5) 48%, transparent); }
+.dshCostHeat-cell[data-level="3"] { background: color-mix(in oklch, var(--dc-accent, #4f46e5) 72%, transparent); }
+.dshCostHeat-cell[data-level="4"] { background: var(--dc-accent, #4f46e5); }
+
+/* Hover targets on the today line: invisible, generous. */
+.dshCostLine-hit {
+  fill: transparent;
+  cursor: default;
+}
+
+body[data-ds-dark-theme] .dshCostHeat-cell[data-level="future"] {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.dshCostHeat-cell[data-today="true"] {
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--dc-accent, #4f46e5) 72%, transparent);
+}
+
+.dshCostHeat-cell:hover {
+  transform: scale(1.18);
+  outline: 1px solid var(--dc-accent, #4f46e5);
+  z-index: 1;
+}
+
+.dshCostHeat-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 10.5px;
+  color: var(--dc-ink-muted, #8b93a1);
+  font-variant-numeric: tabular-nums;
+}
+
+.dshCostHeat-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dshCostHeat-legendText { font-size: 10px; }
+
+.dshCostHeat-legend .dshCostHeat-cell {
+  width: 11px;
+  height: 11px;
+  aspect-ratio: auto;
+  border-radius: 2px;
+  flex: none;
+  pointer-events: none;
+}
+
+/* ---- 日: today's hour-by-hour line ---- */
+
+.dshCostLine {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dshCostLine-grid {
+  stroke: rgba(79, 70, 229, 0.12);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+.dshCostLine-base { stroke: rgba(79, 70, 229, 0.16); stroke-width: 1; }
+
+body[data-ds-dark-theme] .dshCostLine-grid { stroke: rgba(255, 255, 255, 0.09); }
+body[data-ds-dark-theme] .dshCostLine-base { stroke: rgba(255, 255, 255, 0.12); }
+
+.dshCostLine-path {
+  fill: none;
+  stroke: var(--dc-accent, #4f46e5);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 5px 10px color-mix(in oklch, var(--dc-accent, #4f46e5) 28%, transparent));
+}
+
+.dshCostLine-dot {
+  fill: var(--dc-surface, #ffffff);
+  stroke: var(--dc-accent, #4f46e5);
+  stroke-width: 1.5;
+  transition: r 120ms ease;
+}
+
+.dshCostLine-dot:hover { r: 4.4px; }
+
+.dshCostLine-tick {
+  fill: var(--dc-ink-muted, #8b93a1);
+  font-size: 10px;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.dshCostChart-empty {
+  fill: var(--dc-ink-muted, #8b93a1);
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+/* ---- 周: this month's weeks as bars ---- */
+
+.dshCostBars {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: clamp(10px, 3.4vw, 34px);
+  height: 100%;
+  padding: 4px 6px 0;
+}
+
+.dshCostBars-grid {
+  position: absolute;
+  inset: 18px 6px 34px;
+  pointer-events: none;
+}
+
+.dshCostBars-grid span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed rgba(79, 70, 229, 0.12);
+}
+
+body[data-ds-dark-theme] .dshCostBars-grid span { border-top-color: rgba(255, 255, 255, 0.08); }
+
+.dshCostBars-col {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.dshCostBars-value {
+  height: 13px;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--dc-ink-muted, #8b93a1);
+  font-size: 9.5px;
+  line-height: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dshCostBars-track {
+  width: 100%;
+  max-width: 58px;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+}
+
+.dshCostBars-fill {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 9px 9px 3px 3px;
+  background: linear-gradient(
+    180deg,
+    var(--dc-accent, #4f46e5) 0%,
+    color-mix(in oklch, var(--dc-accent, #4f46e5) 46%, transparent) 100%
+  );
+  box-shadow: 0 8px 18px color-mix(in oklch, var(--dc-accent, #4f46e5) 24%, transparent);
+  transition: height 360ms cubic-bezier(0.22, 0.61, 0.36, 1), filter 120ms ease;
+}
+
+.dshCostBars-fill[data-level="0"] {
+  background: rgba(79, 70, 229, 0.1);
+  box-shadow: none;
+}
+
+body[data-ds-dark-theme] .dshCostBars-fill[data-level="0"] { background: rgba(255, 255, 255, 0.08); }
+
+.dshCostBars-col:hover .dshCostBars-fill { filter: brightness(1.08); }
+
+.dshCostBars-label {
+  color: var(--dc-ink, #16181d);
+  font-size: 10.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.dshCostBars-range {
+  color: var(--dc-ink-muted, #8b93a1);
+  font-size: 9px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dshCostBars-empty {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  color: var(--dc-ink-muted, #8b93a1);
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+/* ---- 月: this month's days as heat cells ---- */
+
+/* The month fills the same fixed frame: a seven-track calendar on the left,
+ * a quiet summary rail on the right. */
+.dshCostMonth {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  width: 100%;
+  height: 100%;
+}
+
+.dshCostMonthCal {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dshCostMonth-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  color: var(--dc-ink-muted, #8b93a1);
+  font-size: 9px;
+  line-height: 1;
+  text-align: center;
+}
+
+.dshCostMonth-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 5px;
+}
+
+.dshCostMonth-pad { display: block; }
+
+.dshCostMonthStats {
+  flex: none;
+  width: 188px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding-left: 16px;
+  border-left: 1px solid var(--dc-line, #ecedf2);
+}
+
+.dshCostMonthStatLabel {
+  color: var(--dc-ink-muted, #8b93a1);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+}
+
+.dshCostMonthStatValue {
+  color: var(--dc-accent, #4f46e5);
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dshCostMonthStatMoney {
+  color: var(--dc-ink-muted, #8b93a1);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dshCostMonthStatMeta {
+  color: var(--dc-ink-muted, #8b93a1);
+  font-size: 10px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.dshCostMonth-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 0;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: rgba(79, 70, 229, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
+  overflow: hidden;
+}
+
+body[data-ds-dark-theme] .dshCostMonth-cell {
+  background: rgba(124, 112, 245, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.dshCostMonth-day {
+  color: var(--dc-ink-muted, #8b93a1);
+  font-size: 9px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.dshCostMonth-value {
+  margin-left: auto;
+  color: var(--dc-ink, #16181d);
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dshCostMonth-cell[data-level="1"] { background: color-mix(in oklch, var(--dc-accent, #4f46e5) 20%, transparent); }
+.dshCostMonth-cell[data-level="2"] { background: color-mix(in oklch, var(--dc-accent, #4f46e5) 40%, transparent); }
+.dshCostMonth-cell[data-level="3"] { background: color-mix(in oklch, var(--dc-accent, #4f46e5) 66%, transparent); }
+.dshCostMonth-cell[data-level="4"] {
+  background: var(--dc-accent, #4f46e5);
+  box-shadow:
+    0 8px 20px color-mix(in oklch, var(--dc-accent, #4f46e5) 26%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.dshCostMonth-cell[data-level="3"] .dshCostMonth-day,
+.dshCostMonth-cell[data-level="4"] .dshCostMonth-day { color: rgba(255, 255, 255, 0.72); }
+
+.dshCostMonth-cell[data-level="3"] .dshCostMonth-value,
+.dshCostMonth-cell[data-level="4"] .dshCostMonth-value { color: #ffffff; }
+
+.dshCostMonth-cell[data-today="true"] {
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--dc-accent, #4f46e5) 72%, transparent);
+}
+
+.dshCostMonth-cell[data-level="4"][data-today="true"] {
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.65),
+    0 8px 20px color-mix(in oklch, var(--dc-accent, #4f46e5) 26%, transparent);
+}
+
+.dshCostMonth-cell:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 10px 22px color-mix(in oklch, var(--dc-accent, #4f46e5) 18%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--dc-accent, #4f46e5) 44%, transparent);
+}
+
+/* ---- Hover card ----
+ *
+ * Rendered into <body> (so the card's responsive transform cannot scale the
+ * copy), positioned in viewport pixels next to the cursor. Custom, glassy,
+ * accent-tinted — never the browser's native tooltip.
+ */
+
+.dshCostTip {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(79, 70, 229, 0.16);
+  box-shadow: 0 14px 34px rgba(16, 24, 40, 0.16), 0 2px 8px rgba(16, 24, 40, 0.08);
+  backdrop-filter: blur(12px) saturate(1.25);
+  color: #16181d;
+  font-family: "Segoe UI Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  font-size: 11px;
+  line-height: 1.5;
+  pointer-events: none;
+  animation: dsh-costacean-tip-in 130ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@keyframes dsh-costacean-tip-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+body[data-ds-dark-theme] .dshCostTip {
+  background: rgba(27, 29, 36, 0.94);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
+  color: #e9ebf1;
+}
+
+.dshCostTipHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+}
+
+.dshCostTipDot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: rgba(79, 70, 229, 0.18);
+}
+
+.dshCostTipDot[data-level="1"] { background: color-mix(in oklch, var(--dc-accent, #4f46e5) 30%, transparent); }
+.dshCostTipDot[data-level="2"] { background: color-mix(in oklch, var(--dc-accent, #4f46e5) 52%, transparent); }
+.dshCostTipDot[data-level="3"] { background: color-mix(in oklch, var(--dc-accent, #4f46e5) 74%, transparent); }
+.dshCostTipDot[data-level="4"] {
+  background: var(--dc-accent, #4f46e5);
+  box-shadow: 0 0 8px color-mix(in oklch, var(--dc-accent, #4f46e5) 55%, transparent);
+}
+
+.dshCostTipTitle {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.dshCostTipRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  color: #8b93a1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dshCostTipRow strong {
+  color: #16181d;
+  font-weight: 600;
+}
+
+body[data-ds-dark-theme] .dshCostTipRow { color: #878e9c; }
+body[data-ds-dark-theme] .dshCostTipRow strong { color: #e9ebf1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dshCostTip { animation: none; }
+}
+
+/* ---- Scene light: a haze around the home headline ----
+ *
+ * Deliberately NOT a global background tint. This layer is absolute in the
+ * Conversation root at z-index -2 (below the host's home-whale canvas at -1
+ * and every interactive element), and a vertical mask fades it out below the
+ * headline. The visible result is a soft aurora / grid mist behind
+ * "探索未至之境" only; the rest of the app keeps the host's own colours.
+ */
+
+.dshCostScene {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  border-radius: inherit;
+  filter: blur(18px) saturate(1.05);
+  transform: scale(1.06);
+  transform-origin: 50% 32%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 34%, transparent 62%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 34%, transparent 62%);
+  opacity: 0;
+  animation: dsh-costacean-scene-in 900ms ease-out forwards;
+}
+
+@keyframes dsh-costacean-scene-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Three mist blobs, each its own layer.
+ *
+ * A single `background` shorthand cannot move its gradients independently, so
+ * the aurora is three stacked pseudo-elements. `useSceneParallax` writes
+ * `--dc-haze-x{1,2,3}` / `--dc-haze-y{1,2,3}` per frame, and each blob reads
+ * only its own pair — that difference in displacement is the ripple. At rest
+ * the variables are unset, so `0px` keeps the original composition exactly. */
+.dshCostScene[data-scene="aurora"] { background: none; }
+
+.dshCostScene[data-scene="aurora"]::before,
+.dshCostScene[data-scene="aurora"]::after,
+.dshCostScene[data-scene="aurora"] > .dcSceneBlob {
+  content: '';
+  position: absolute;
+  inset: -8%;
+  border-radius: inherit;
+  will-change: transform;
+  /* The pointer offset is added to the base position, and the blob's own
+   * slow breathing is layered on top so the mist is never perfectly still. */
+  transform:
+    translate3d(var(--dc-haze-x1, 0px), var(--dc-haze-y1, 0px), 0)
+    scale(1.02);
+  animation: dsh-costacean-mist-breathe 14s ease-in-out infinite alternate;
+}
+
+.dshCostScene[data-scene="aurora"]::before {
+  background: radial-gradient(44% 34% at 50% 36%,
+    color-mix(in oklch, var(--dc-accent, #4f46e5) 20%, transparent) 0%,
+    transparent 72%);
+}
+
+.dshCostScene[data-scene="aurora"] > .dcSceneBlob {
+  transform:
+    translate3d(var(--dc-haze-x2, 0px), var(--dc-haze-y2, 0px), 0)
+    scale(1.02);
+  animation-duration: 18s;
+  animation-direction: alternate-reverse;
+  background: radial-gradient(34% 26% at 36% 28%,
+    color-mix(in oklch, #22d3ee 12%, transparent) 0%,
+    transparent 74%);
+}
+
+.dshCostScene[data-scene="aurora"]::after {
+  transform:
+    translate3d(var(--dc-haze-x3, 0px), var(--dc-haze-y3, 0px), 0)
+    scale(1.02);
+  animation-duration: 22s;
+  background: radial-gradient(32% 24% at 64% 30%,
+    color-mix(in oklch, var(--dc-accent, #4f46e5) 14%, transparent) 0%,
+    transparent 76%);
+}
+
+body[data-ds-dark-theme] .dshCostScene[data-scene="aurora"]::before {
+  background: radial-gradient(44% 34% at 50% 36%,
+    color-mix(in oklch, var(--dc-accent, #4f46e5) 30%, transparent) 0%,
+    transparent 72%);
+}
+
+body[data-ds-dark-theme] .dshCostScene[data-scene="aurora"] > .dcSceneBlob {
+  background: radial-gradient(34% 26% at 36% 28%,
+    color-mix(in oklch, #22d3ee 14%, transparent) 0%,
+    transparent 74%);
+}
+
+body[data-ds-dark-theme] .dshCostScene[data-scene="aurora"]::after {
+  background: radial-gradient(32% 24% at 64% 30%,
+    color-mix(in oklch, var(--dc-accent, #4f46e5) 20%, transparent) 0%,
+    transparent 76%);
+}
+
+/* Slow independent drift, so the mist keeps a life of its own between
+ * pointer moves. Transform-only: no layout, no paint of new geometry. */
+@keyframes dsh-costacean-mist-breathe {
+  from { opacity: 0.86; }
+  to { opacity: 1; }
+}
+
+.dshCostScene[data-scene="grid"] {
+  background-image:
+    linear-gradient(to right, rgba(79, 70, 229, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(79, 70, 229, 0.09) 1px, transparent 1px),
+    radial-gradient(40% 32% at 50% 34%,
+      color-mix(in oklch, var(--dc-accent, #4f46e5) 14%, transparent) 0%,
+      transparent 74%);
+  background-size: 44px 44px, 44px 44px, 100% 100%;
+}
+
+body[data-ds-dark-theme] .dshCostScene[data-scene="grid"] {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    radial-gradient(40% 32% at 50% 34%,
+      color-mix(in oklch, var(--dc-accent, #4f46e5) 22%, transparent) 0%,
+      transparent 74%);
+}
+
+/* ---- The host's home whale, on top of the scene ----
+ *
+ * The canvas is the host's own dot-matrix decoration. Its ink follows the
+ * accent tone so it reads as part of this plugin's optical language instead of
+ * the shell's neutral gray; the lift in opacity (and the faint accent halo)
+ * keeps it visible above the aurora light. Its z-index (-1) is deliberately
+ * left alone: the scene above is painted at -2, so the whale stays below all
+ * conversation content and above the plugin background.
+ */
+
+body[data-dsh-costacean-hero="true"] [data-home-whale] {
+  color: var(--dc-accent, #4f46e5);
+  --home-whale-code-ink: var(--dc-accent, #4f46e5);
+  filter: grayscale(0) saturate(1.1) drop-shadow(0 0 9px color-mix(in oklch, var(--dc-accent, #4f46e5) 34%, transparent));
+  opacity: 0.26;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dshCostScene { animation: none; opacity: 1; }
+  .dshCostScene[data-scene="aurora"]::before,
+  .dshCostScene[data-scene="aurora"]::after,
+  .dshCostScene[data-scene="aurora"] > .dcSceneBlob { animation: none; }
+}
+
+@media (max-width: 1100px) {
+  .dshCostHeat { left: 50%; width: calc(100vw - 80px); }
+}

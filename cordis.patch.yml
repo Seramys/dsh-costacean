@@ -1,0 +1,5 @@
+# dsh-costacean bundle patch: one insert; the CLI appends this bundle to the
+# profile's dsh.profile.bundles, so `dsh plugin add` installs and mounts.
+- insert:
+    - id: dsh-costacean
+      name: 'dsh-costacean'

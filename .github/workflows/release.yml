@@ -1,0 +1,157 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only validate (metadata, pack, wrapper), do not publish
+        type: boolean
+        default: true
+
+permissions:
+  contents: write # create the GitHub Release
+  id-token: write # npm provenance
+  statuses: write # publish failures land on the commit status
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: publish to npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: npm
+
+      - run: npm install --legacy-peer-deps
+      - run: npm run build
+      - run: npm run build:types
+      - run: npm run typecheck
+      - run: npm test
+        timeout-minutes: 10
+
+      - name: Validate the release (dry run)
+        shell: bash
+        run: node scripts/release.mjs
+
+      - name: Publish to npm
+        if: startsWith(github.ref, 'refs/tags/v') && (github.event_name != 'workflow_dispatch' || inputs.dry_run == false)
+        shell: bash
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+            echo "::error::the NPM_TOKEN repository secret is missing"
+            exit 1
+          fi
+          echo "whoami: $(npm whoami 2>&1 || echo '<failed>')"
+          echo "registry: $(npm config get registry)"
+          # GitHub's `shell: bash` runs with -e; turn it off so a failure can
+          # still write the commit status below.
+          set +e
+          node scripts/release.mjs --publish 2>&1 | tee publish.log
+          CODE=${PIPESTATUS[0]}
+          # A re-pushed tag for a version that is already on npm is not a
+          # failure: npm refuses to overwrite it. Treat it as published and let
+          # the steps below skip themselves.
+          if [ "$CODE" -ne 0 ] && grep -q "cannot publish over the previously published versions" publish.log; then
+            echo "dsh-costacean@$(node -p "require('./package.json').version") is already on npm; nothing to publish"
+            exit 0
+          fi
+          if [ "$CODE" -ne 0 ]; then
+            SUMMARY=$(grep -E "npm (error|ERR!)|E[A-Z]{3,}|403|404|forbidden|unauthorized|OTP" publish.log | head -6 | tr '\n' ' ' | cut -c1-900)
+            echo "::error::publish failed (exit $CODE): ${SUMMARY:-see publish.log}"
+            {
+              echo "### publish failed"
+              echo '```'
+              tail -40 publish.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            curl -s -X POST \
+              -H "Authorization: Bearer $GITHUB_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" \
+              -d "{\"state\":\"failure\",\"context\":\"npm publish\",\"description\":$(node -e 'console.log(JSON.stringify((process.argv[1]||"failed").slice(0,130)))' "${SUMMARY:-failed}")}" \
+              > /dev/null || true
+            exit 1
+          fi
+
+      - name: Verify the published tarball is installable
+        if: startsWith(github.ref, 'refs/tags/v') && (github.event_name != 'workflow_dispatch' || inputs.dry_run == false)
+        shell: bash
+        run: |
+          set -uo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          # Only check a version this run actually published; a re-pushed tag
+          # for an older version must not turn red.
+          if ! grep -q "published dsh-costacean@${VERSION}" publish.log 2>/dev/null; then
+            echo "skipped: dsh-costacean@${VERSION} was already published before this run"
+            exit 0
+          fi
+          # Check the tarball itself, not the version metadata: npm copies the
+          # tarball and the metadata at different speeds.
+          for i in $(seq 1 72); do
+            URL="https://registry.npmjs.org/dsh-costacean/-/dsh-costacean-${VERSION}.tgz"
+            if curl -fsSL --retry 3 --retry-delay 5 "$URL" -o /tmp/dsh-costacean.tgz 2>/dev/null; then
+              # List once into a file: piping the same tarball through two
+              # greps in one `&&` chain lets the first grep exit early and the
+              # second `tar` die of SIGPIPE, which under `pipefail` reads as a
+              # missing file.
+              tar -tzf /tmp/dsh-costacean.tgz > /tmp/dsh-costacean.list
+              if grep -qx 'package/cordis.patch.yml' /tmp/dsh-costacean.list \
+                && grep -qx 'package/lib/client.js' /tmp/dsh-costacean.list; then
+                echo "tarball carries cordis.patch.yml and lib/client.js; ${VERSION} is activatable"
+                exit 0
+              fi
+              echo "::error::the published tarball is missing cordis.patch.yml or lib/client.js"
+              tar -tzf /tmp/dsh-costacean.tgz
+              exit 1
+            fi
+            echo "waiting for the dsh-costacean@${VERSION} tarball ($i/72) ..."
+            sleep 10
+          done
+          echo "::error::could not download the dsh-costacean@${VERSION} tarball within 12 minutes"
+          exit 1
+
+      - name: Publish the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        # The Release page is presentation only: a failure here must not turn a
+        # successful npm publish into a red run.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -uo pipefail
+          notes="docs/release-notes-${TAG}.md"
+          if [ ! -f "$notes" ]; then
+            echo "::warning::no $notes; the Release will use auto-generated notes"
+            notes=""
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "release $TAG already exists"
+            exit 0
+          fi
+          args=(release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "dsh-costacean ${TAG}" --latest)
+          if [ -n "$notes" ]; then
+            args+=(--notes-file "$notes")
+          else
+            args+=(--generate-notes)
+          fi
+          if ! gh "${args[@]}"; then
+            echo "::warning::could not create the GitHub Release for $TAG"
+          fi

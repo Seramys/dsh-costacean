@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>dsh-costacean hero</title>
+<style>
+  :root {
+    --blue: #2557d6;
+    --blue-soft: #eff3fd;
+    --ink: #14161a;
+    --ink-2: #4a5260;
+    --muted: #98a0ad;
+    --line: #eef0f4;
+    --mono: "Cascadia Code", Consolas, ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    width: 1440px; height: 560px;
+    font-family: "Segoe UI Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(900px 460px at 82% -14%, rgba(37, 87, 214, 0.10), transparent 68%),
+      radial-gradient(680px 380px at 6% 108%, rgba(37, 87, 214, 0.07), transparent 70%),
+      #ffffff;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 56px; padding: 0 76px;
+    overflow: hidden;
+  }
+  .copy { max-width: 640px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand img { width: 52px; height: 52px; display: block; }
+  .wordmark { font-size: 21px; font-weight: 650; letter-spacing: -0.02em; }
+  .wordmark em { font-style: normal; font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 10px; letter-spacing: 0.02em; }
+  h1 {
+    margin: 30px 0 0;
+    font-size: 60px; line-height: 1.06; letter-spacing: -0.045em; font-weight: 620;
+  }
+  h1 b { color: var(--blue); font-weight: 620; }
+  .lede {
+    margin: 22px 0 0; font-size: 17px; line-height: 1.72; color: var(--ink-2); max-width: 560px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 30px; }
+  .chip {
+    font-size: 12.5px; color: var(--ink-2);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 7px 14px; background: #fff;
+    box-shadow: 0 1px 2px rgba(20,22,26,.045), 0 6px 18px rgba(20,22,26,.035);
+  }
+  .chip b { color: var(--blue); font-weight: 600; }
+  .panel {
+    width: 520px; border-radius: 26px; background: #fff;
+    border: 1px solid var(--line);
+    box-shadow: 0 4px 10px rgba(20,22,26,.05), 0 28px 72px rgba(20,22,26,.10);
+    padding: 26px 28px 22px;
+  }
+  .panel-head { display: flex; align-items: baseline; justify-content: space-between; }
+  .overline { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .big { margin-top: 12px; font-size: 42px; font-weight: 620; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+  .big span { font-size: 15px; font-weight: 400; color: var(--muted); letter-spacing: 0; margin-left: 10px; }
+  .ring-row { display: flex; align-items: center; gap: 22px; margin-top: 22px; }
+  .ring { position: relative; width: 104px; height: 104px; flex: none; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .pct {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: 22px; font-weight: 620; letter-spacing: -0.03em;
+  }
+  .meta { flex: 1; min-width: 0; }
+  .meta-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 0; }
+  .meta-row + .meta-row { border-top: 1px solid var(--line); }
+  .meta-row span { font-size: 12.5px; color: var(--muted); }
+  .meta-row b { font-size: 13.5px; font-weight: 560; font-variant-numeric: tabular-nums; }
+  .bars { margin-top: 22px; display: grid; gap: 13px; }
+  .bar { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; }
+  .bar .name { font-size: 12.5px; color: var(--ink-2); }
+  .bar .val { font-family: var(--mono); font-size: 12px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .track { grid-column: 1 / -1; height: 5px; border-radius: 999px; background: #f3f5f9; overflow: hidden; }
+  .track i { display: block; height: 100%; border-radius: 999px; background: var(--blue); }
+  .foot { margin-top: 20px; display: flex; gap: 8px; align-items: center; font-size: 11.5px; color: var(--muted); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #2f6f4f; }
+</style>
+</head>
+<body>
+  <div class="copy">
+    <div class="brand">
+      <img src="mark.png" alt="" />
+      <div class="wordmark">dsh-costacean<em>DSH 的成本表</em></div>
+    </div>
+    <h1>看得见<br />每一分<b>花在哪</b>。</h1>
+    <p class="lede">
+      按模型计价，把花费切成工作区 / 预设 / 模型 / 工具 / 来源 / 会话六种视角；
+      缓存命中与峰谷窗口单独算账；预算到 80% 变琥珀、100% 变红。
+      全部在本地算，不联网。
+    </p>
+    <div class="chips">
+      <span class="chip"><b>6</b> 种切分</span>
+      <span class="chip"><b>2224</b> 个模型目录</span>
+      <span class="chip"><b>3</b> 层计价</span>
+      <span class="chip"><b>0</b> 次网络请求</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <span class="overline">本月 · 总花费</span>
+      <span class="overline" style="color:#2557d6">预算 77%</span>
+    </div>
+    <div class="big">¥1,510.88<span>5.5M tokens</span></div>
+    <div class="ring-row">
+      <div class="ring">
+        <svg width="104" height="104" viewBox="0 0 104 104">
+          <circle cx="52" cy="52" r="46" fill="none" stroke="#eef1f7" stroke-width="9" />
+          <circle cx="52" cy="52" r="46" fill="none" stroke="#2557d6" stroke-width="9"
+                  stroke-linecap="round" stroke-dasharray="222.5 289" />
+        </svg>
+        <div class="pct">77%</div>
+      </div>
+      <div class="meta">
+        <div class="meta-row"><span>已用 / 上限</span><b>¥1,510.88 / ¥1,952.50</b></div>
+        <div class="meta-row"><span>剩余</span><b>¥441.62 · 20 天</b></div>
+        <div class="meta-row"><span>距 80% 预警线</span><b style="color:#b0740f">¥51.12</b></div>
+      </div>
+    </div>
+    <div class="bars">
+      <div class="bar">
+        <span class="name">deepseek-v4-flash</span><span class="val">¥698.64</span>
+        <span class="track"><i style="width:64%"></i></span>
+      </div>
+      <div class="bar">
+        <span class="name">deepseek-v4-pro</span><span class="val">¥441.62</span>
+        <span class="track"><i style="width:41%"></i></span>
+      </div>
+      <div class="bar">
+        <span class="name">group/glm-5.3-flash</span><span class="val">¥242.82</span>
+        <span class="track"><i style="width:22%"></i></span>
+      </div>
+    </div>
+    <div class="foot"><span class="dot"></span>全部数据在本机计算 · 不上传</div>
+  </div>
+</body>
+</html>

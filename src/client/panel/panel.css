@@ -1,0 +1,512 @@
+/* The cost panel's own design language.
+ *
+ * Reference point: dshq's restraint — a light canvas, quiet cards, one accent,
+ * semantic colour only where it means something. The identity is deliberately
+ * not a console: this is a companion you glance at, so the numbers lead, the
+ * chrome recedes, and the only saturated object is the accent that answers
+ * "how much".
+ *
+ * Self-contained: every token and rule below belongs to this plugin. Nothing
+ * here is imported from an upstream theme.
+ */
+
+/* ---- Tokens ---- */
+.dshCostScope {
+  --dc-ink: #16181d;
+  --dc-ink-soft: #4b5563;
+  --dc-ink-muted: #8b93a1;
+  --dc-surface: #ffffff;
+  --dc-canvas: #fbfbfd;
+  --dc-line: #eceef3;
+  --dc-line-strong: #dfe3ea;
+  --dc-accent: #4f46e5;
+  --dc-accent-soft: color-mix(in oklch, var(--dc-accent) 12%, transparent);
+  --dc-accent-faint: color-mix(in oklch, var(--dc-accent) 8%, transparent);
+  --dc-warn: #b45309;
+  --dc-warn-soft: #fef3c7;
+  --dc-danger: #b42318;
+  --dc-danger-soft: #fee4e2;
+  --dc-ok: #067647;
+  --dc-radius: 16px;
+  --dc-gap: 14px;
+  --dc-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.05);
+  --dc-mono: "Cascadia Code", "JetBrains Mono", Consolas, ui-monospace, monospace;
+
+  color: var(--dc-ink);
+  font-family: "Segoe UI Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+body[data-ds-dark-theme] .dshCostScope,
+.dshCostScope[data-theme="dark"] {
+  --dc-ink: #e9ebf1;
+  --dc-ink-soft: #b6bcc9;
+  --dc-ink-muted: #878e9c;
+  --dc-surface: #1b1d24;
+  --dc-canvas: transparent;
+  --dc-line: rgba(255, 255, 255, 0.07);
+  --dc-line-strong: rgba(255, 255, 255, 0.13);
+  --dc-accent: #8b8cf7;
+  --dc-warn: #f5c06b;
+  --dc-warn-soft: rgba(245, 192, 107, 0.14);
+  --dc-danger: #f08a83;
+  --dc-danger-soft: rgba(240, 138, 131, 0.14);
+  --dc-ok: #6fcf97;
+  --dc-shadow: none;
+}
+
+/* ---- Shell: a canvas, not a window ---- */
+.dshCostScope.dshCostPanel {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+}
+
+.dshCostScope .dc-dock {
+  display: grid;
+  grid-template:
+    "head rail" auto
+    "main rail" minmax(0, 1fr) / minmax(0, 1fr) 52px;
+  height: 100%;
+  min-height: 0;
+  background: var(--dc-canvas);
+}
+
+/* ---- Head ---- */
+.dshCostScope .dc-head {
+  grid-area: head;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 26px 10px;
+  min-width: 0;
+}
+
+.dshCostScope .dc-headTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dshCostScope .dc-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--dc-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dshCostScope .dc-headActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.dshCostScope .dc-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--dc-accent-soft);
+  color: var(--dc-accent);
+}
+
+.dshCostScope .dc-badgeSubtle {
+  background: transparent;
+  color: var(--dc-ink-muted);
+  border: 1px solid var(--dc-line);
+}
+
+.dshCostScope .dc-close {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dc-ink-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dshCostScope .dc-close:hover {
+  background: var(--dc-accent-faint);
+  color: var(--dc-ink);
+}
+
+/* ---- Search ---- */
+.dshCostScope .dc-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--dc-surface);
+  border: 1px solid var(--dc-line);
+  color: var(--dc-ink-muted);
+}
+
+.dshCostScope .dc-search:focus-within {
+  border-color: var(--dc-accent);
+  box-shadow: 0 0 0 3px var(--dc-accent-faint);
+}
+
+.dshCostScope .dc-searchInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--dc-ink);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.dshCostScope .dc-searchInput::placeholder { color: var(--dc-ink-muted); }
+
+.dshCostScope .dc-searchClear {
+  border: 0;
+  background: transparent;
+  color: var(--dc-ink-muted);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  padding: 2px 4px;
+}
+
+/* ---- Main ---- */
+.dshCostScope .dc-main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dc-gap);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 26px 30px;
+  /* Scrolls, but never draws a track: see dashboard.css for the rationale. */
+  scrollbar-width: none;
+}
+
+.dshCostScope .dc-main::-webkit-scrollbar { width: 0; height: 0; }
+
+/* ---- Cards ---- */
+.dshCostScope .dc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: var(--dc-radius);
+  background: var(--dc-surface);
+  border: 1px solid var(--dc-line);
+  box-shadow: var(--dc-shadow);
+  min-width: 0;
+}
+
+.dshCostScope .dc-cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dshCostScope .dc-cardTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dc-ink-soft);
+}
+
+.dshCostScope .dc-meta {
+  font-size: 11.5px;
+  color: var(--dc-ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dshCostScope .dc-cardBody { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+/* ---- Budget: the one saturated object ---- */
+.dshCostScope .dc-budget { padding: 20px 22px 18px; }
+
+.dshCostScope .dc-budgetHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dshCostScope .dc-budgetHead .dc-cardTitle {
+  font-size: 12px;
+  color: var(--dc-ink-muted);
+}
+
+.dshCostScope .dc-budgetHead .dc-meta {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--dc-ink);
+}
+
+.dshCostScope .dc-budgetTrack {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--dc-accent-faint);
+  overflow: hidden;
+}
+
+.dshCostScope .dc-budgetFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--dc-accent);
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dshCostScope [data-level="warn"] .dc-budgetFill { background: var(--dc-warn); }
+.dshCostScope [data-level="critical"] .dc-budgetFill { background: var(--dc-danger); }
+
+/* ---- Stats ---- */
+.dshCostScope .dc-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--dc-gap);
+}
+
+.dshCostScope .dc-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: var(--dc-radius);
+  background: var(--dc-surface);
+  border: 1px solid var(--dc-line);
+  box-shadow: var(--dc-shadow);
+  min-width: 0;
+}
+
+.dshCostScope .dc-statLabel { font-size: 11.5px; color: var(--dc-ink-muted); }
+
+.dshCostScope .dc-statValue {
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  color: var(--dc-ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.dshCostScope .dc-statHint { font-size: 11px; color: var(--dc-ink-muted); }
+
+/* ---- Buckets ---- */
+.dshCostScope .dc-buckets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dshCostScope .dc-bucket { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.dshCostScope .dc-bucketTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dshCostScope .dc-bucketName {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--dc-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dshCostScope .dc-bucketAmount {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dc-ink-soft);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.dshCostScope .dc-bucketTrack {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--dc-accent-faint);
+  overflow: hidden;
+}
+
+.dshCostScope .dc-bucketFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--dc-accent), color-mix(in oklch, var(--dc-accent) 55%, #ffffff));
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dshCostScope .dc-bucketMeta {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--dc-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Timeline ---- */
+.dshCostScope .dc-timeline { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.dshCostScope .dc-timeline svg { width: 100%; height: auto; display: block; }
+.dshCostScope .dc-timelineAxis { stroke: var(--dc-line-strong); stroke-width: 1; }
+.dshCostScope .dc-timelineLine {
+  fill: none;
+  stroke: var(--dc-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.dshCostScope .dc-timelineCaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--dc-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Notices, error, empty ---- */
+.dshCostScope .dc-notice {
+  margin: 0;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: var(--dc-accent-faint);
+  color: var(--dc-ink-soft);
+  font-size: 12px;
+}
+
+.dshCostScope .dc-notice[data-tone="warn"] { background: var(--dc-warn-soft); color: var(--dc-ink); }
+.dshCostScope .dc-notice[data-tone="danger"] { background: var(--dc-danger-soft); color: var(--dc-ink); }
+
+.dshCostScope .dc-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--dc-danger-soft);
+  color: var(--dc-ink);
+  font-size: 12px;
+}
+
+.dshCostScope .dc-btn {
+  border: 1px solid var(--dc-line-strong);
+  background: var(--dc-surface);
+  color: var(--dc-ink);
+  border-radius: 9px;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.dshCostScope .dc-btn:hover { border-color: var(--dc-accent); color: var(--dc-accent); }
+
+.dshCostScope .dc-empty {
+  margin: 0;
+  padding: 10px 0;
+  font-size: 12px;
+  color: var(--dc-ink-muted);
+}
+
+/* ---- Rail: the panel's one gesture ---- */
+.dshCostScope .dc-rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 22px 8px;
+  border-left: 1px solid var(--dc-line);
+}
+
+.dshCostScope .dc-railTop,
+.dshCostScope .dc-railBottom { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+.dshCostScope .dc-railBtn {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dc-ink-muted);
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.dshCostScope .dc-railBtn:hover { background: var(--dc-accent-faint); color: var(--dc-ink); }
+
+.dshCostScope .dc-railBtn.is-active {
+  background: var(--dc-accent-soft);
+  color: var(--dc-accent);
+}
+
+.dshCostScope .dc-railBtn.is-active::before {
+  content: "";
+  position: absolute;
+  right: -9px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--dc-accent);
+}
+
+/* ---- Footer note ---- */
+.dshCostScope .dc-foot { padding: 2px 2px 0; }
+.dshCostScope .dc-footText { margin: 0; font-size: 11.5px; color: var(--dc-ink-muted); }
+
+@media (max-width: 900px) {
+  .dshCostScope .dc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dshCostScope .dc-head { padding: 18px 18px 8px; }
+  .dshCostScope .dc-main { padding: 6px 18px 24px; }
+}
+/* ---- Compatibility aliases ----
+ * The settings section was written against an earlier token vocabulary; these
+ * aliases keep it on the same palette as the panel without a second system.
+ */
+.dshCostScope {
+  --accent: var(--dc-accent);
+  --accent-soft: var(--dc-accent-soft);
+  --ink-primary: var(--dc-ink);
+  --ink-secondary: var(--dc-ink-soft);
+  --ink-muted: var(--dc-ink-muted);
+  --hairline: var(--dc-line);
+  --hairline-strong: var(--dc-line-strong);
+  --dock-solid: var(--dc-surface);
+  --group-bg: var(--dc-surface);
+  --recessed: var(--dc-accent-faint);
+  --danger: var(--dc-danger);
+  --warn: var(--dc-warn);
+  --radius-group: var(--dc-radius);
+  --radius-control: 10px;
+  --dock-blur: blur(18px);
+  --dock-shadow: var(--dc-shadow);
+  --font-sans: "Segoe UI Variable", "Segoe UI", "PingFang SC", system-ui, sans-serif;
+  --font-mono: var(--dc-mono);
+}

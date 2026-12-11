@@ -1,0 +1,146 @@
+{
+  "header": {
+    "id": "sess-fork",
+    "cwd": "/repo/a",
+    "agentPreset": "standard",
+    "parentSession": "sess-parent",
+    "delegationDepth": 1,
+    "seedLength": 4
+  },
+  "events": [
+    {
+      "type": "step/start",
+      "seq": 0,
+      "time": 1780279200000,
+      "data": {
+        "turn": 0,
+        "step": 0
+      }
+    },
+    {
+      "type": "assistant/chunk",
+      "seq": 1,
+      "time": 1780279201200,
+      "data": {
+        "turn": 0,
+        "step": 0,
+        "chunk": {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 900,
+            "outputTokens": 999,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "assistant/message",
+      "seq": 2,
+      "time": 1780279201800,
+      "data": {
+        "turn": 0,
+        "step": 0,
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "source": {
+            "kind": "model",
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-flash"
+          }
+        },
+        "usage": {
+          "inputTokens": 900,
+          "outputTokens": 999,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0
+        }
+      }
+    },
+    {
+      "type": "step/end",
+      "seq": 3,
+      "time": 1780279202200,
+      "data": {
+        "turn": 0,
+        "step": 0
+      }
+    },
+    {
+      "type": "step/start",
+      "seq": 4,
+      "time": 1780279300000,
+      "data": {
+        "turn": 0,
+        "step": 2
+      }
+    },
+    {
+      "type": "assistant/chunk",
+      "seq": 5,
+      "time": 1780279301100,
+      "data": {
+        "turn": 0,
+        "step": 2,
+        "chunk": {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 5,
+            "outputTokens": 11,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          }
+        }
+      }
+    },
+    {
+      "type": "assistant/message",
+      "seq": 6,
+      "time": 1780279301600,
+      "data": {
+        "turn": 0,
+        "step": 2,
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "source": {
+            "kind": "model",
+            "provider": "deepseek-official",
+            "model": "deepseek-v4-flash"
+          }
+        },
+        "usage": {
+          "inputTokens": 5,
+          "outputTokens": 11,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0
+        }
+      }
+    },
+    {
+      "type": "tool/call",
+      "seq": 7,
+      "time": 1780279301700,
+      "data": {
+        "turn": 0,
+        "step": 2,
+        "callId": "call_fork_1",
+        "name": "grep",
+        "arguments": "{\"pattern\":\"needle\"}"
+      }
+    },
+    {
+      "type": "tool/result",
+      "seq": 8,
+      "time": 1780279302100,
+      "data": {
+        "turn": 0,
+        "step": 2,
+        "callId": "call_fork_1",
+        "content": "tool output"
+      }
+    }
+  ]
+}
