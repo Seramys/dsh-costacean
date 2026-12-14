@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] — 2026-12-15
+
+### Changed
+
+- **One settings surface.** The host Settings dialog no longer registers a
+  cost section; everything this plugin owns lives in the panel's own 设置 tab
+  (`外观` / `偏好` / `语言` / `显示汇率` / `清除记录`). Price rules stay on
+  **价格·口径** and budget rules on **预算**, next to the numbers they affect.
+- The panel settings page uses the panel's own controls — segmented pills for
+  language / motion / default dimension, a pill switch for the whale, and a
+  bordered capsule for the display rate — instead of native `<select>` and
+  `<input type="checkbox">` widgets.
+- Switching language now repaints the whole page in place and persists.
+
+### Added
+
+- Custom price rules can be removed from the **价格·口径** page.
+
 ## [0.1.2] — 2026-12-14
 
 ### Fixed

@@ -412,5 +412,8 @@
   "whaleActionScope": "Action scope",
   "whaleActionScopeHint": "Whether actions play on every pet or only the selected one",
   "whaleScopeAll": "All",
-  "whaleScopeSelected": "One"
+  "whaleScopeSelected": "One",
+  "settingsPreferences": "Preferences",
+  "settingsPreferencesTitle": "Display and language",
+  "settingsData": "Data"
 }

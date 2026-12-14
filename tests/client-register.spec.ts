@@ -7,7 +7,6 @@ import { registerCostUi } from '../src/client/index.ts'
 import { CostIcon } from '../src/client/panel/CostIcon.tsx'
 import { CostOverlay } from '../src/client/panel/CostOverlay.tsx'
 import { CostPanel } from '../src/client/panel/CostPanel.tsx'
-import { CostSettings } from '../src/client/settings/CostSettings.tsx'
 
 function fakeSlots(declared: string[]) {
   const registered: Array<{ name: string; id?: string; key?: string; options: any; component: any }> = []
@@ -64,11 +63,12 @@ describe('registerCostUi', () => {
     expect(slots.registered.some(e => e.name === 'sidebar.footer.action')).toBe(true)
   })
 
-  it('registers the whale dock and the settings section', () => {
+  it('registers the whale dock and never a host settings section', () => {
     const slots = fakeSlots(['sidebar.panellist', 'main', 'conversation.input.dock', 'settings.section'])
     registerCostUi(slots as never)
     expect(slots.registered.some(e => e.name === 'conversation.input.dock' && e.id === 'dsh-costacean-whale')).toBe(true)
-    expect(slots.registered.some(e => e.name === 'settings.section' && e.id === 'dsh-costacean')).toBe(true)
+    // The panel owns its own 设置 tab; the host Settings dialog stays untouched.
+    expect(slots.registered.some(e => e.name === 'settings.section')).toBe(false)
   })
 
   it('registers in the documented order', () => {
@@ -83,7 +83,6 @@ describe('registerCostUi', () => {
       'conversation.hero.frame',
       'sidebar.footer.action',
       'conversation.input.dock',
-      'settings.section',
       'shell.overlay',
     ])
   })
@@ -339,17 +338,14 @@ describe('registerCostUi', () => {
     expect(narrow.props['aria-label']).toBe('DSHC')
   })
 
-  it('tells the panel which surface mounted it, and gives settings its own page', () => {
-    const slots = fakeSlots(['sidebar.panellist', 'main', 'conversation.input.dock', 'settings.section', 'sidebar.footer.action'])
+  it('mounts the spend dashboard as the main surface', () => {
+    const slots = fakeSlots(['sidebar.panellist', 'main', 'conversation.input.dock', 'sidebar.footer.action'])
     registerCostUi(slots as never)
 
     const main = slots.registered.find(e => e.name === 'main')!
-    const settings = slots.registered.find(e => e.name === 'settings.section')!
 
     expect(main.component({}).type).toBe(CostPanel)
     expect(main.component({}).props.surface).toBe('main')
-    // Settings is the rules editor, not a second copy of the spend summary.
-    expect(settings.component({}).type).toBe(CostSettings)
   })
 
   it('disposes every registration', () => {
@@ -360,9 +356,9 @@ describe('registerCostUi', () => {
     }
     const r = registerCostUi(slots as never)
     r.dispose()
-    // panellist + main + hero + footer + whale (carrying the glow) + settings
-    // + overlay = 7 registrations.
-    expect(disposed).toBe(7)
+    // panellist + main + hero + footer + whale (carrying the glow) + overlay
+    // = 6 registrations; the host Settings section is deliberately absent.
+    expect(disposed).toBe(6)
   })
 
   it('is idempotent across repeated dispose calls', () => {
@@ -374,7 +370,7 @@ describe('registerCostUi', () => {
     const r = registerCostUi(slots as never)
     r.dispose()
     r.dispose()
-    expect(disposed).toBe(7)
+    expect(disposed).toBe(6)
   })
 
   it('drives the shell theme through the host service when one exists', async () => {

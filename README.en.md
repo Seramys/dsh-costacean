@@ -26,7 +26,7 @@ Every step in DSH burns tokens, but you usually only see the total on a bill lat
 - **How much did the cache actually save, and did I hit the peak surcharge?**
 - **Which tool is the expensive one, and what would another model save?**
 
-dsh-costacean puts those answers in one panel and hangs it in three places: the full-page sidebar panel, the pixel whale above the composer, and a Cost section in Settings. The whale follows the budget colour, so you know the money is running out without opening anything.
+dsh-costacean puts those answers in one panel and hangs it in two places: the full-page sidebar panel and the pixel whale above the composer. The panel's own **Settings** tab holds appearance, language and data; the host's Settings dialog deliberately has no cost section. The whale follows the budget colour, so you know the money is running out without opening anything.
 
 The blank home is a **pond**: hold a whale to drag it anywhere, add more with `+`, copy and paste with Ctrl+C / Ctrl+V to build a badge wall, and give each one its own skin.
 
@@ -175,7 +175,7 @@ Drill-down keeps the previous filter: Overview → Sessions/Tools → detail; a 
 
 Two paths, neither needs a rebuild:
 
-1. **In the UI** — Settings → Cost → price table → edit or add a row → Save. The host replaces the live rule set **atomically**; one invalid row rejects the whole write. **Restore built-in** puts the shipped table back.
+1. **In the UI** — open **Prices & caliber**, add a model, or accept a suggested rate; custom rules have a remove button. The host replaces the live rule set **atomically**.
 2. **In profile config** — add a `prices` array to the `dsh-costacean` row in `~/.dsh/profiles/<profile>/cordis.patch.yml`; rules there are appended after the built-in table.
 
 A rule looks like this:
@@ -225,13 +225,15 @@ Four scopes, two periods:
 
 ## Settings and persistence
 
-Settings → **Cost** contains:
+**Panel → Settings** is the only settings surface (the host's Settings dialog has no cost section):
 
-- **Price table** — row-by-row editing with validation (dates, currency, non-negative rates); an invalid row shows inline and blocks the whole write.
-- **Budgets** — row-by-row editing: scope / target / period / amount.
-- **Appearance** — whale switch, motion strength (full / subtle / off), default panel dimension, display rate.
-- **Language** — 中文 / English (defaults to the browser language).
+- **Appearance** — theme (light / dark).
+- **Preferences** — whale switch, motion strength (full / subtle / off), default panel dimension.
+- **Language** — 中文 / English (defaults to the browser language); switching repaints the whole page in place.
+- **Display rate** — CNY per 1 USD, used only for the parenthesised estimate.
 - **Clear records** — two-step confirmation that reports how many records it removed.
+
+Price rules live on **Prices & caliber**, budget rules on **Budget** — next to the numbers they affect, not in Settings.
 
 ### What survives a restart
 
@@ -255,7 +257,7 @@ The profile config can also set `stateFile` to a path, or `false` to disable per
 
 The ledger, budgets and price table are always kept in **USD**, and the UI leads with USD. CNY is only a **reference estimate** in parentheses beside it:
 
-- The rate under Settings → Advanced is **CNY per 1 USD**, default `7.1`; at `7.1`, `$10.00` shows `(≈¥71.00)` next to it.
+- The rate under Panel → Settings is **CNY per 1 USD**, default `7.1`; at `7.1`, `$10.00` shows `(≈¥71.00)` next to it.
 - Empty → USD only, with no CNY estimate.
 - A zero, negative or non-numeric value is rejected and cleared; nothing wrong is ever shown.
 - The estimate is not a bill; the provider's invoice is the source of truth.
@@ -294,7 +296,7 @@ A malformed URL escape returns 404 instead of hanging the request.
 - **Node** `>=20` for the host half.
 - **React** 18 as a peer dependency (supplied by the shell module table, not bundled).
 - Hosts with a native sidebar panel (0.2.x): sidebar rail icon plus the full-page panel.
-- Hosts without one: degrades to a **footer button plus a floating overlay**; the whale and the settings section still appear.
+- Hosts without one: degrades to a **footer button plus a floating overlay**; the whale and the panel's settings page still appear.
 
 Apart from React, the client bundle imports nothing from the host module table: the `@deepseek-ai/*` API is consumed **structurally** through the injected `slots` service, so no host UI package is imported at runtime.
 
@@ -386,7 +388,7 @@ Check that `dsh.profile.bundles` in `~/.dsh/profiles/<profile>/package.json` lis
 <details>
 <summary><b>Amounts are zero or too low</b></summary>
 
-The model probably matched no price. Open **Prices**, look at "models with no price", and click a suggested chip to add a rule at the catalogue's rate — or write one in Settings → Cost.
+The model probably matched no price. Open **Prices**, look at "models with no price", and click a suggested chip to add a rule at the catalogue's rate — or add one on the **Prices & caliber** page.
 
 </details>
 

@@ -65,7 +65,7 @@ function offPeakText(rule: PriceRule): string | undefined {
  * block so both read identically — only their surrounding context differs.
  * @param props - the rows to render.
  */
-function PriceTable({ rules }: { rules: readonly PriceRule[] }) {
+function PriceTable({ rules, onRemove }: { rules: readonly PriceRule[]; onRemove?: (rule: PriceRule) => void }) {
   return (
     <div className="dcTableWrap">
       <table className="dcTable dcPriceTable">
@@ -78,6 +78,7 @@ function PriceTable({ rules }: { rules: readonly PriceRule[] }) {
             <th className="dcNum">{t('dashCacheWrite')}</th>
             <th>{t('dashEffective')}</th>
             <th>{t('dashOffPeak')}</th>
+            {onRemove === undefined ? null : <th aria-label={t('removeRow')} />}
           </tr>
         </thead>
         <tbody>
@@ -92,6 +93,13 @@ function PriceTable({ rules }: { rules: readonly PriceRule[] }) {
                 <td className="dcNum">{rateText(rule.perMillion.cacheWrite, rule.currency)}</td>
                 <td className="dcMuted">{rule.effectiveFrom}{rule.effectiveTo === undefined ? ' →' : ` → ${rule.effectiveTo}`}</td>
                 <td>{peak === undefined ? <em className="dcMuted">—</em> : <span className="dcChip" data-tone="accent">{peak}</span>}</td>
+                {onRemove === undefined
+                  ? null
+                  : (
+                      <td>
+                        <button type="button" className="dcRowRemove" aria-label={t('removeRow')} onClick={() => { onRemove(rule) }}>×</button>
+                      </td>
+                    )}
               </tr>
             )
           })}
@@ -189,6 +197,22 @@ export function PricesPage({ meta, displayRate, query, onReload }: PricesProps) 
       setAddError(reason instanceof Error ? reason.message : String(reason))
     } finally {
       setAccepting(undefined)
+    }
+  }
+
+  const removeRule = async (rule: PriceRule): Promise<void> => {
+    if (rules === undefined) return
+    const next = rules.filter(candidate => !(candidate.provider === rule.provider
+      && candidate.model === rule.model
+      && candidate.effectiveFrom === rule.effectiveFrom))
+    if (next.length === rules.length) return
+    setError(undefined)
+    try {
+      await putPrices(next)
+      setRules(next)
+      onReload()
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason))
     }
   }
 
@@ -364,7 +388,9 @@ export function PricesPage({ meta, displayRate, query, onReload }: PricesProps) 
         {error !== undefined ? <div className="dcDashError" role="alert"><span>{error}</span></div> : null}
         {rules === undefined && error === undefined ? <div className="dcDashLoading"><span /><span /><span /></div> : null}
         {rules !== undefined && mine.length === 0 ? <p className="dc-dashEmpty">{t('dashNoCustomPrices')}</p> : null}
-        {mine.length > 0 ? <PriceTable rules={mine} /> : null}
+        {mine.length > 0
+          ? <PriceTable rules={mine} onRemove={(rule) => { void removeRule(rule) }} />
+          : null}
 
         {/* Built-in rows: reference, not something the user maintains. */}
         {builtin.length === 0

@@ -412,5 +412,8 @@
   "whaleActionScope": "动作范围",
   "whaleActionScopeHint": "切换后，动作会作用在全部宠物或只作用于选中的那只",
   "whaleScopeAll": "全部",
-  "whaleScopeSelected": "单只"
+  "whaleScopeSelected": "单只",
+  "settingsPreferences": "偏好",
+  "settingsPreferencesTitle": "显示与语言",
+  "settingsData": "数据"
 }

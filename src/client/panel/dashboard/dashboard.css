@@ -1307,6 +1307,136 @@ body[data-ds-dark-theme] .dshCostScope .dcToolCardBar { background: rgba(255, 25
 .dshCostScope .dcMissingRouteName em { font-style: normal; font-family: var(--dc-mono); font-size: 10px; color: var(--dc-warn); white-space: nowrap; }
 .dshCostScope .dcMissingRouteMeta { font-size: 10.5px; color: var(--dc-warn); font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
 
+/* A compact remove button for a custom price rule row. */
+.dshCostScope .dcRowRemove {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--dc-muted);
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dshCostScope .dcRowRemove:hover { color: var(--dc-danger); background: var(--dc-danger-soft); }
+.dshCostScope .dcRowRemove:focus-visible { outline: 2px solid var(--dc-blue); outline-offset: 1px; }
+
+/* ---- Settings: preference rows ---- */
+.dshCostScope .dcSetList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 14px;
+}
+
+.dshCostScope .dcSetRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--dc-line-2);
+  min-width: 0;
+}
+
+.dshCostScope .dcSetRow:last-child { border-bottom: 0; }
+
+.dshCostScope .dcSetLabel {
+  color: var(--dc-ink-2);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* The switch: a pill track with a sliding knob, same language as the panel. */
+.dshCostScope .dcSetSwitch {
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.dshCostScope .dcSetSwitchTrack {
+  position: relative;
+  display: block;
+  width: 34px;
+  height: 19px;
+  border-radius: 999px;
+  background: var(--dc-line-strong, #dfe3ea);
+  box-shadow: inset 0 1px 2px rgba(16, 24, 40, 0.12);
+  transition: background 180ms var(--ease);
+}
+
+.dshCostScope .dcSetSwitchKnob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.28), 0 0 0 0.5px rgba(16, 24, 40, 0.06);
+  transition: transform 180ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.dshCostScope .dcSetSwitch[data-on="true"] .dcSetSwitchTrack { background: var(--dc-blue); }
+.dshCostScope .dcSetSwitch[data-on="true"] .dcSetSwitchKnob { transform: translateX(15px); }
+.dshCostScope .dcSetSwitch:focus-visible { outline: 2px solid var(--dc-blue); outline-offset: 2px; border-radius: 999px; }
+
+/* The rate field: one bordered capsule, never a raw browser input. */
+.dshCostScope .dcSetField {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 34px;
+  border: 1px solid var(--dc-line-2);
+  border-radius: 999px;
+  background: var(--dc-card);
+  transition: border-color 200ms var(--ease), box-shadow 200ms var(--ease);
+  min-width: 0;
+}
+
+.dshCostScope .dcSetField:focus-within {
+  border-color: var(--dc-blue);
+  box-shadow: 0 0 0 3px var(--dc-blue-soft);
+}
+
+.dshCostScope .dcSetPrefix,
+.dshCostScope .dcSetSuffix {
+  color: var(--dc-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dshCostScope .dcSetInput {
+  appearance: none;
+  width: 72px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--dc-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dshCostScope .dcSetInput::placeholder { color: var(--dc-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .dshCostScope .dcSetSwitchTrack,
+  .dshCostScope .dcSetSwitchKnob,
+  .dshCostScope .dcSetField { transition: none; }
+}
+
 /* ---- Settings: theme cards with a live preview ---- */
 .dshCostScope .dcThemeGrid {
   display: grid;

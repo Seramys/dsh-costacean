@@ -1,6 +1,6 @@
 /**
  * Client entry: register the cost panel, the sidebar affordance, the input-dock
- * whale and the settings section.
+ * whale. Its own preferences live in the panel's 设置 tab, not in the host's Settings dialog.
  *
  * ## Why the footer action is unconditional
  *
@@ -31,7 +31,6 @@ import { CostOverlay } from './panel/CostOverlay.tsx'
 import type { CostOverlayProps } from './panel/CostOverlay.tsx'
 import type { CostPanelProps } from './panel/CostPanel.tsx'
 import { CostPanel } from './panel/CostPanel.tsx'
-import { CostSettings } from './settings/CostSettings.tsx'
 import { WhaleDock } from './whale/WhaleDock.tsx'
 import { ComposerGlow } from './hero/ComposerGlow.tsx'
 import { HeroFrame } from './hero/HeroFrame.tsx'
@@ -216,12 +215,11 @@ export function registerCostUi(
   const onOpenPanel = openPanelAction(layout)
   const currentSession = currentSessionSource(sessions)
 
-  // `main` keeps the spend dashboard; `settings.section` is the settings page
-  // (price rules, budgets, appearance), which is a different surface from the
-  // dashboard and must not repeat it.
+  // `main` keeps the spend dashboard. The panel owns its own settings page
+  // (the 设置 tab); the host's Settings dialog deliberately carries no cost
+  // section, so there is exactly one place to change this plugin.
   const mainProps: CostPanelProps = { surface: 'main', currentSession }
   const MainPanel = () => createElement(CostPanel, mainProps)
-  const SettingsPanel = () => createElement(CostSettings)
   const OverlayPanel = () => createElement<CostOverlayProps>(CostOverlay, { nativePanel: state })
 
   keep(slots.inject('sidebar.panellist', () => {
@@ -298,11 +296,6 @@ export function registerCostUi(
   keep(slots.inject('conversation.input.dock', () => slots.register(
     { name: 'conversation.input.dock', id: 'dsh-costacean-whale', order: 30 },
     WhaleSeat,
-  )))
-
-  keep(slots.inject('settings.section', () => slots.register(
-    { name: 'settings.section', id: PANEL_ID, order: 100, label: () => t('settingsNav') },
-    SettingsPanel,
   )))
 
   // The frame-wide overlay is the fallback's receiver. `shell.overlay` is a
