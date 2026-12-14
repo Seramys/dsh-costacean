@@ -100,7 +100,7 @@ dsh plugin --profile desktop add dsh-costacean
 npm install --legacy-peer-deps
 npm run build && npm run build:types
 npm pack
-dsh plugin --profile desktop add ./dsh-costacean-0.1.1.tgz
+dsh plugin --profile desktop add ./dsh-costacean-0.1.2.tgz
 ```
 
 Or do both steps and verify the result:

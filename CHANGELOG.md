@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] — 2026-12-14
+
+### Fixed
+
+- A `session/event` listener that receives an unusable payload (no session, no
+  event, no `header.id`, or no numeric `seq`) now ignores it instead of
+  throwing. A throw inside the host's emit loop would skip every other
+  plugin's handler for the same event, and a generic probe that emits events
+  with an empty payload was tripping this.
+
 ## [0.1.1] — 2026-12-14
 
 Follow-up release: the promises v0.1.0 made now hold, and the whale becomes a
