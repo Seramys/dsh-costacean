@@ -107,3 +107,22 @@ const result = ctx.emit?.(event, {})
   畸形事件不再抛。
 - 请求：请 dshq 先评审确认上面两节，确认后再改；改完请重扫 dsh-costacean@0.1.1
   并把新的 report 指给我们复核。
+
+---
+
+## 复核结果（dshq 2.0.6 发布后，2026-12-14）
+
+用 `@dshq/cli` 2.0.6 本机源码重扫，两个插件都干净：
+
+| 插件 | 版本 | 分数 | 徽章 | 关键指标 |
+| --- | --- | --- | --- | --- |
+| dsh-costacean | 0.1.2 | **97** | clean | loadTimeMs 28，effects 12，leaked 0，矩阵 loaded |
+| dsh-glassbox | 0.2.2（缺 name 的旧包） | **96** | clean | loadTimeMs 27，effects 2，`lifecycle/missing-name-export` 仅 warn |
+| dsh-glassbox | 0.2.3 | 96–97 | clean | 同上，warn 不再出现 |
+
+结论：
+
+- `perf/load-time-budget` 不再按宿主启动时间扣分（1689 → 24–28ms）。
+- `auto/scenario` 不再用空 payload 发 `session/event`，不再崩。
+- 缺 `name` 导出只报 warn，不再判 broken——dshq 2.0.6 改用加载器包名识别插件。
+- 剩下的 warn 只有本机沙箱后端缺失（与插件无关）与 `security/env-access`（3 个变量，均与凭据无关）。
