@@ -336,7 +336,13 @@ export function apply(ctx: HostContextLike, config?: CostConfig): void {
   }
 
   const onSessionEvent = (session: SessionLike, event: SessionEventLike): void => {
+    // The host emits `(session, event)`. A probe or a future host version may
+    // hand over a partial payload; a listener that throws would break the
+    // emitter's loop for every other plugin, so an unusable event is ignored.
+    if (session === undefined || session === null || event === undefined || event === null) return
     const header = session.header
+    if (header === undefined || typeof header.id !== 'string') return
+    if (typeof event.seq !== 'number') return
     if (event.seq < (header.seedLength ?? 0)) return // inherited fork/resume prefix
 
     let cursor = cursors.get(header.id)

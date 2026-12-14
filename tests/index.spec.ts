@@ -244,6 +244,18 @@ describe('host folding', () => {
     expect(all.byDay[0].cents).toBe(100)
   })
 
+  it('ignores an unusable session event instead of throwing into the emitter', async () => {
+    const h = harness()
+    apply(h.ctx, { prices: PRICE, timezone: 'UTC', stateFile: false })
+    const listener = h.listeners[0]!
+    // A probe may emit `session/event` with no payload; the listener must not
+    // throw, or every other plugin's handler in the same emit loop is skipped.
+    expect(() => listener({ header: { id: 's1', cwd: '/r', agentPreset: 'standard', seedLength: 0 } }, undefined)).not.toThrow()
+    expect(() => listener(undefined, { seq: 0 })).not.toThrow()
+    expect(() => listener({}, {})).not.toThrow()
+    expect((await summary(h.routes)).totalCents).toBe(0)
+  })
+
   it('drops records older than the cleared watermark', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-06-01T12:00:00Z'))
