@@ -1,0 +1,465 @@
+/* The pet card: a small surface above the whale.
+ *
+ * It borrows the panel's tokens (the dock already sits inside a page that has
+ * them), but never assumes the panel is mounted: every colour has a fallback.
+ */
+
+.card {
+  /* Portalled to <body> and placed from the dock's measured rect (the inline
+     style carries `top`/`bottom`/`right`); `fixed` keeps it out of the dock's
+     stacking context so the home activity card cannot cover it. */
+  position: fixed;
+  /* Above the home activity card (z-index 20) and the composer glow: the card
+     is a popover the user just asked for, so nothing decorative may cover it. */
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 320px;
+  max-height: min(70vh, 560px);
+  padding: 12px 12px 10px;
+  /* Only the action list scrolls. The card itself never does, so the header,
+     figures, skins and footer always keep their place — a scrolling card with
+     a sticky footer drew the footer over the chips. */
+  overflow: hidden;
+  color: var(--dc-ink, #17181c);
+  background: var(--dc-surface, #ffffff);
+  border: 1px solid var(--dc-line, #eceef3);
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(16, 24, 40, 0.18);
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei UI', sans-serif);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* A small window has no room above or below the composer. The card then
+   leaves the dock's flow and centres itself in the viewport, where its full
+   height fits without covering the input or clipping the footer. */
+.card[data-placement='center'] {
+  position: fixed;
+  top: 50%;
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  width: min(340px, calc(100vw - 24px));
+  transform: translate(-50%, -50%);
+  box-shadow: 0 24px 64px rgba(16, 24, 40, 0.24);
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title {
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+
+.close {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: var(--dc-ink-muted, #8b93a1);
+  background: transparent;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:hover { background: var(--dc-accent-faint, rgba(79, 70, 229, 0.08)); }
+.close:focus-visible { outline: 2px solid var(--dc-accent, #4f46e5); outline-offset: 1px; }
+
+/* The preview strip: one small whale per pet, horizontally scrollable, with
+ * the add button pinned at the end. */
+.previewStrip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 0 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+.previewItem {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.previewItem:hover { background: rgba(79, 70, 229, 0.06); }
+
+.previewItem[data-active='true'] {
+  background: var(--dc-accent-faint, rgba(79, 70, 229, 0.08));
+  box-shadow: inset 0 0 0 2px var(--dc-accent, #4f46e5);
+}
+
+.previewItem:focus-visible { outline: 2px solid var(--dc-accent, #4f46e5); outline-offset: 2px; }
+
+.previewRemove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #ffffff;
+  background: rgba(23, 24, 28, 0.45);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.previewItem:hover .previewRemove,
+.previewItem:focus-within .previewRemove { opacity: 1; }
+.previewRemove:focus-visible { opacity: 1; outline: 2px solid var(--dc-accent, #4f46e5); outline-offset: 1px; }
+
+.previewAdd {
+  all: unset;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px dashed var(--dc-line-strong, #dfe3ea);
+  border-radius: 10px;
+  color: var(--dc-ink-muted, #8b93a1);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.previewAdd:hover {
+  color: var(--dc-accent, #4f46e5);
+  border-color: var(--dc-accent, #4f46e5);
+  background: var(--dc-accent-faint, rgba(79, 70, 229, 0.08));
+}
+
+.previewAdd:focus-visible { outline: 2px solid var(--dc-accent, #4f46e5); outline-offset: 2px; }
+
+.preview {
+  display: flex;
+  flex: 0 1 96px;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse 70% 80% at 50% 45%, var(--dc-accent-faint, rgba(79, 70, 229, 0.08)), transparent 70%),
+    var(--dc-canvas, #fbfbfd);
+}
+
+.svg {
+  display: block;
+  width: 128px;
+  height: 96px;
+  flex: none;
+  image-rendering: pixelated;
+  overflow: visible;
+}
+
+.reduced {
+  position: absolute;
+  margin-top: 76px;
+  color: var(--dc-ink-muted, #8b93a1);
+  font-size: 10px;
+}
+
+.figures {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--dc-line, #eceef3);
+  border-radius: 10px;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowLabel { color: var(--dc-ink-muted, #8b93a1); }
+.rowValue { font-weight: 600; }
+.rowEstimate {
+  margin-left: 4px;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--dc-ink-muted, #8b93a1);
+}
+
+.row[data-tone='warn'] .rowValue { color: var(--dc-warn, #b45309); }
+.row[data-tone='over'] .rowValue { color: var(--dc-danger, #b42318); }
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: none;
+}
+
+.sectionHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sectionLabel {
+  color: var(--dc-ink-muted, #8b93a1);
+  font-size: 11px;
+}
+
+.skins {
+  display: flex;
+  gap: 8px;
+}
+
+.skin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--dc-line, #eceef3);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.skin[data-active='true'] {
+  border-color: var(--dc-accent, #4f46e5);
+  box-shadow: 0 0 0 2px var(--dc-accent-faint, rgba(79, 70, 229, 0.12));
+}
+
+.skin:focus-visible { outline: 2px solid var(--dc-accent, #4f46e5); outline-offset: 2px; }
+
+.skinDot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+
+/* Auto-play switch: a small pill track with a sliding knob, matching the
+ * card's rounded language.
+ *
+ * The card is portalled to <body>, so it renders under the host's own global
+ * button styles. A single class rule was not enough — the desktop shell's
+ * button/role rules won and the control fell back to a grey bordered button.
+ * `all: unset` strips every host property regardless of its specificity, and
+ * the `.card .auto` prefix keeps this rule above plain class selectors. */
+.card .auto {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 9px 3px 3px;
+  border-radius: 999px;
+  color: var(--dc-ink-muted, #8b93a1);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 160ms ease, background 160ms ease;
+}
+
+.card .auto:hover { background: var(--dc-canvas, #fbfbfd); }
+
+.card .autoLabel { line-height: 1; }
+
+.card .autoTrack {
+  position: relative;
+  display: block;
+  width: 30px;
+  height: 17px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--dc-line-strong, #dfe3ea);
+  box-shadow: inset 0 1px 2px rgba(16, 24, 40, 0.12);
+  transition: background 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card .autoKnob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.28), 0 0 0 0.5px rgba(16, 24, 40, 0.06);
+  transition: transform 180ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.card .auto[data-on='true'] { color: var(--dc-accent, #4f46e5); }
+
+.card .auto[data-on='true'] .autoTrack {
+  background: var(--dc-accent, #4f46e5);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.card .auto[data-on='true'] .autoKnob { transform: translateX(13px); }
+
+.card .auto:focus-visible {
+  outline: 2px solid var(--dc-accent, #4f46e5);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card .auto, .card .autoTrack, .card .autoKnob { transition: none; }
+}
+
+.actionToggles {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* All / one scope pill: a compact two-state control next to the auto switch. */
+.card .scope {
+  all: unset;
+  padding: 3px 9px;
+  border: 1px solid var(--dc-line-strong, #dfe3ea);
+  border-radius: 999px;
+  color: var(--dc-ink-muted, #8b93a1);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+}
+
+.card .scope:hover { border-color: var(--dc-accent, #4f46e5); color: var(--dc-accent, #4f46e5); }
+
+.card .scope[data-scope='selected'] {
+  color: var(--dc-accent, #4f46e5);
+  border-color: var(--dc-accent, #4f46e5);
+  background: var(--dc-accent-faint, rgba(79, 70, 229, 0.08));
+}
+
+.card .scope:focus-visible { outline: 2px solid var(--dc-accent, #4f46e5); outline-offset: 2px; }
+
+.actionScroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  max-height: 168px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+
+/* The actions seat absorbs whatever height is left after the fixed parts. */
+.actions {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+.actionGroup { display: flex; flex-direction: column; gap: 4px; }
+
+.actionGroupLabel {
+  color: var(--dc-ink-muted, #8b93a1);
+  font-size: 10px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chip {
+  padding: 3px 8px;
+  border: 1px solid var(--dc-line, #eceef3);
+  border-radius: 999px;
+  color: var(--dc-ink, #17181c);
+  background: var(--dc-canvas, #fbfbfd);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.chip:hover { border-color: var(--dc-accent, #4f46e5); color: var(--dc-accent, #4f46e5); }
+.chip:focus-visible { outline: 2px solid var(--dc-accent, #4f46e5); outline-offset: 1px; }
+
+.foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--dc-line, #eceef3);
+}
+
+.openPanel {
+  padding: 0;
+  border: 0;
+  color: var(--dc-accent, #4f46e5);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.openPanel:hover { text-decoration: underline; }
+.openPanel:focus-visible { outline: 2px solid var(--dc-accent, #4f46e5); outline-offset: 2px; }
+
+.footHint {
+  color: var(--dc-ink-muted, #8b93a1);
+  font-size: 10px;
+}
+
+/* Tints mirror the dock: the body uses the skin variable; props keep theirs. */
+.ink { fill: var(--whale-skin, currentColor); }
+
+/* The ink skin is near-black; on a dark canvas it would vanish. */
+body[data-ds-dark-theme] .ink { fill: #e9ebf1; }
+.warn { fill: var(--dc-warn, oklch(0.62 0.14 82)); }
+.danger { fill: var(--dc-danger, oklch(0.55 0.18 24)); }
+.water { fill: #38bdf8; }
+.heart { fill: #fb7185; }
+.note { fill: var(--dc-accent, #4f46e5); }
+.star { fill: #f6c453; }
+.soft { fill: var(--dc-ink-muted, #98a2b3); }
+.blush { fill: #fda4af; }
+.gold { fill: #f2b84b; }
+
+@media (prefers-reduced-motion: reduce) {
+  .svg { animation: none; }
+}

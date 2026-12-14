@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   CostApiError,
+  clearRecords,
   fetchBudgets,
   fetchPrices,
   fetchSummary,
@@ -85,6 +86,16 @@ describe('client api', () => {
     const failure = fetchBudgets()
     await expect(failure).rejects.toBeInstanceOf(CostApiError)
     await expect(failure).rejects.toMatchObject({ status: 200 })
+  })
+
+  it('clears records with a POST and returns the count', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => jsonResponse({ ok: true, cleared: 3 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(clearRecords()).resolves.toEqual({ ok: true, cleared: 3 })
+    const [url, init] = fetchMock.mock.calls[0]!
+    expect(url).toBe('/dsh-costacean/api/records/clear')
+    expect(init).toMatchObject({ method: 'POST' })
   })
 
   it('wraps a network failure as CostApiError with status 0', async () => {

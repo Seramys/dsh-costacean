@@ -22,10 +22,10 @@ public holidays; all other hours are off-peak.
 
 ## Provider and model ids
 
-- `provider` is `deepseek-official`, the route registered by
-  `packages/llm/llm-deepseek/src/index.ts` (`PROVIDER`). The price book also
-  recognises `deepseek` as a semantics alias for older or self-configured
-  routes, but the built-in rules use the real route.
+- The built-in rules use `provider: "*"` and match on the **model id alone**:
+  a DeepSeek model costs the same whichever route serves it, and the host's
+  route ids (`deepseek-official`, `magpie`, …) are not stable across versions.
+  A specific provider in a user rule still wins over the wildcard.
 - The model ids the harness catalog exposes are `deepseek-v4-flash`,
   `deepseek-v4-pro` and `deepseek-v4-flash-vision-exp`
   (`packages/llm/llm-deepseek/src/index.ts`, `DEFAULT_MODELS`), so the main
@@ -60,8 +60,7 @@ public holidays; all other hours are off-peak.
   when historical accuracy matters.
 - `ruleId` is `provider/model` while a provider/model has one rule; once it has
   several dated rules, the effective date is appended
-  (`deepseek-official/deepseek-v4-flash@2026-12-08`) so the matches are
-  distinguishable.
+  (`*/deepseek-v4-flash@2026-12-08`) so the matches are distinguishable.
 
 Prices change without notice — re-fetch the official page and update this file
 and the capture date whenever the table moves.

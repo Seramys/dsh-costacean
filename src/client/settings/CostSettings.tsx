@@ -23,7 +23,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import type { BudgetPeriod, BudgetRule, BudgetScope } from '../../budget.ts'
-import { CostApiError, fetchBudgets, fetchPrices, putBudgets, putPrices } from '../api.ts'
+import { CostApiError, clearRecords, fetchBudgets, fetchPrices, putBudgets, putPrices } from '../api.ts'
 import { useLocale } from '../hooks.ts'
 import { setLocale, t } from '../locale.ts'
 import type { LocaleId } from '../locale.ts'
@@ -313,6 +313,12 @@ export function CostSettings() {
     return rate === undefined ? '' : String(rate)
   })
   const [rateError, setRateError] = useState<string | undefined>(undefined)
+  // Two-step clear: the first click arms, the second performs. `cleared` holds
+  // the host's count so the confirmation names what actually went away.
+  const [clearArmed, setClearArmed] = useState(false)
+  const [clearBusy, setClearBusy] = useState(false)
+  const [cleared, setCleared] = useState<number | undefined>(undefined)
+  const [clearError, setClearError] = useState<string | undefined>(undefined)
   const nextId = useRef(1)
   const savedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   /** The price rules the editor last loaded (or last saved), for rollback. */
@@ -406,6 +412,22 @@ export function CostSettings() {
     if (!DIMENSION_OPTIONS.includes(next as Dimension)) return
     setDefaultDimension(next as Dimension)
     setDimensionState(next as Dimension)
+  }
+
+  const runClear = async (): Promise<void> => {
+    if (!clearArmed) { setClearArmed(true); setCleared(undefined); setClearError(undefined); return }
+    setClearArmed(false)
+    setClearBusy(true)
+    setClearError(undefined)
+    try {
+      const result = await clearRecords()
+      if (unmounted.current) return
+      setCleared(result.cleared)
+    } catch (error) {
+      if (!unmounted.current) setClearError(failureMessage(error))
+    } finally {
+      if (!unmounted.current) setClearBusy(false)
+    }
   }
 
   const changeRate = (text: string): void => {
@@ -726,6 +748,10 @@ export function CostSettings() {
             ))}
           </select>
         </label>
+      </section>
+
+      <section className={styles.section} aria-label={t('advancedSection')}>
+        <h3 className={styles.sectionTitle}>{t('advancedSection')}</h3>
         <label className={styles.field}>
           <span>{t('displayRate')}</span>
           <input
@@ -736,10 +762,30 @@ export function CostSettings() {
             onChange={(event) => { changeRate(event.target.value) }}
           />
           <span className={styles.hint}>{t('displayRateHint')}</span>
+          <span className={styles.hint}>{t('estimateNote')}</span>
           {rateError !== undefined
             ? <span className={styles.rowError} role="alert">{t(rateError)}</span>
             : null}
         </label>
+      </section>
+
+      <section className={styles.section} aria-label={t('recordsSection')}>
+        <h3 className={styles.sectionTitle}>{t('recordsSection')}</h3>
+        <p className={styles.hint}>{t('recordsClearHint')}</p>
+        <div className={styles.sectionActions}>
+          <button
+            type="button"
+            className={styles.ghost}
+            data-dsh-costacean-clear="true"
+            disabled={clearBusy}
+            onClick={() => { void runClear() }}
+            onBlur={() => { setClearArmed(false) }}
+          >
+            {clearBusy ? t('dashSaving') : clearArmed ? t('recordsClearConfirm') : t('recordsClear')}
+          </button>
+          {cleared === undefined ? null : <span className={styles.saved} role="status">{t('recordsCleared', { count: cleared })}</span>}
+          {clearError === undefined ? null : <span className={styles.rowError} role="alert">{clearError}</span>}
+        </div>
       </section>
 
       <footer className={styles.footer}>

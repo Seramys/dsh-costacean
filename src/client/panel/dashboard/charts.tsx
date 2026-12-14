@@ -186,7 +186,7 @@ export function HeatGrid({ days, metric, money, formatTokens }: HeatGridProps) {
   return (
     <div className="dcHeat">
       <div className="dcHeatWeekdays" aria-hidden="true">
-        {['一', '二', '三', '四', '五', '六', '日'].map(label => <span key={label}>{label}</span>)}
+        {Array.from({ length: 7 }, (_unused, index) => <span key={index}>{t(`weekday_${index + 1}`)}</span>)}
       </div>
       <div className="dcHeatGrid2" aria-hidden="true">
         {weeks.flatMap(week => week.map((key) => {
@@ -223,7 +223,8 @@ export function HeatGrid({ days, metric, money, formatTokens }: HeatGridProps) {
 }
 
 /** A two/three-segment share ring with the main share in the centre. */
-export function Donut({ main, sub, subLabel = '子代理' }: { main: number; sub: number; subLabel?: string }) {
+export function Donut({ main, sub, subLabel }: { main: number; sub: number; subLabel?: string }) {
+  const subName = subLabel ?? t('dashSubagent')
   const total = main + sub
   const mainShare = percent(main, total)
   const radius = 34
@@ -246,7 +247,7 @@ export function Donut({ main, sub, subLabel = '子代理' }: { main: number; sub
       </svg>
       <div className="dcDonutLegend">
         <span><i data-kind="main" />{t('dashMainSession')}</span>
-        <span><i data-kind="sub" />{subLabel} {Math.round((1 - mainShare) * 100)}%</span>
+        <span><i data-kind="sub" />{subName} {Math.round((1 - mainShare) * 100)}%</span>
       </div>
     </div>
   )

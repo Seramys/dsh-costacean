@@ -12,6 +12,8 @@
 
 **把 DSH 的会话用量变成可解释的钱。** 按模型定价，按工作区 / 预设 / 模型 / 工具 / 来源 / 会话切开，缓存命中与峰谷窗口单独记账，预算到 80% 变琥珀、100% 变红。全部在本地算，一次网络请求都不发。
 
+首页还藏着一片**鱼塘**：长按拖动摆鲸鱼，`+` 号养多只，Ctrl+C / Ctrl+V 拼出徽章墙，每只独立换皮肤。
+
 [看效果](#看效果) · [三步上手](#quickstart) · [六个视图](#views) · [计价口径](#pricing) · [预算](#budget) · [设置与持久化](#settings) · [HTTP 接口](#api) · [开发与测试](#dev) · [English](README.en.md)
 
 </div>
@@ -96,7 +98,7 @@ dsh plugin --profile desktop add dsh-costacean
 npm install --legacy-peer-deps
 npm run build && npm run build:types
 npm pack
-dsh plugin --profile desktop add ./dsh-costacean-0.1.0.tgz
+dsh plugin --profile desktop add ./dsh-costacean-0.1.1.tgz
 ```
 
 或者一次跑完并校验结果：
@@ -117,7 +119,7 @@ powershell -ExecutionPolicy Bypass -File scripts/install.ps1 -Profile web -Dsh d
 
 - 本月总花费、预算环与趋势
 - 六种切分的工作区 / 预设 / 模型 / 工具 / 来源 / 会话排行
-- 点任意一行钻取到会话明细或工具明细
+- 点工具行钻取到工具明细，点会话行钻取到会话明细
 
 > 装完没看到入口？先确认 profile 的 `dsh.profile.bundles` 里有 `dsh-costacean`，再看 [故障排查](#faq)。
 
@@ -140,7 +142,7 @@ dsh plugin --profile desktop remove dsh-costacean
 | **会话** | 哪个会话最贵？ | 按花费/时间/步骤排序；逐 step 明细：模型、来源、四个 token 桶、工具归因、长上下文档位 |
 | **工具** | 哪个工具最烧 token？ | 工具份额排行、每日趋势、逐次调用账本（contributed input、返回字符数） |
 | **预算** | 我离上限还有多远？ | 四种作用域 × 日/月周期、进度条、剩余额度、一键新建与两步删除 |
-| **价格·口径** | 这条价格是怎么算出来的？ | 生效中的规则、内置目录、缺价模型与一键补价、显示汇率、数据口径说明 |
+| **价格·口径** | 这条价格是怎么算出来的？ | 生效中的规则、内置目录、缺价模型与一键补价、显示汇率（估算）、数据口径说明 |
 
 ### 钻取路径
 
@@ -227,9 +229,10 @@ dsh plugin --profile desktop remove dsh-costacean
 
 - **价格表**：逐行编辑，带校验（日期、币种、非负费率），有错的行就地提示且整次写入被拒。
 - **预算**：逐行编辑，作用域 / 目标 / 周期 / 额度。
-- **外观**：鲸鱼开关、动画强度（完整 / 轻微 / 关闭）、面板默认维度、显示汇率。
+- **外观**：鲸鱼开关、皮肤、动画强度（完整 / 轻微 / 关闭）、面板默认维度。
+- **高级**：显示汇率（1 USD 兑多少 CNY，仅用于括号里的估算）。
 - **语言**：中文 / English（默认跟随浏览器语言）。
-- **清除记录**：两步确认，并报告清掉了多少条。
+- **清除记录**：两步确认，并报告清掉了多少条；清除后重启不会复活。
 
 ### 什么会留下来
 
@@ -251,11 +254,12 @@ $DSH_HOME/dsh-costacean.json  # DSH 自己的 home
 
 ### 显示汇率
 
-内置表以 **USD** 计价，面板可以按 **CNY** 显示：
+账本、预算、价格表始终以 **USD** 记账，界面也以 USD 为主显示。CNY 只是旁边括号里的**参考估算**：
 
-- 这个数字是 **1 USD 兑换多少 CNY**，所以 **1 USD = 7.1 CNY** 就填 `7.1`（输入框占位符正是 `7.1`）。
-- 留空 → 按价格表自己的币种显示（`$`）。
-- 填 0、负数或非数字会被拒绝并清空，面板退回 USD，绝不显示算错的数。
+- 设置 → 高级里的汇率是 **1 USD 兑换多少 CNY**，默认 `7.1`；填 `7.1` 时 `$10.00` 旁边会显示 `（≈¥71.00）`。
+- 留空 → 只显示 USD，不出现 CNY 估算。
+- 填 0、负数或非数字会被拒绝并清空，绝不显示算错的数。
+- 估算不是账单；真实费用以服务商账单为准。
 
 ---
 
@@ -278,6 +282,7 @@ $DSH_HOME/dsh-costacean.json  # DSH 自己的 home
 | `PUT` | `/dsh-costacean/api/prices` | 替换价格规则（原子） |
 | `GET` | `/dsh-costacean/api/budgets` | 当前生效的预算规则 |
 | `PUT` | `/dsh-costacean/api/budgets` | 替换预算规则（原子） |
+| `POST` | `/dsh-costacean/api/records/clear` | 隐藏当前时间之前的所有留存记录 |
 
 畸形 URL 编码返回 404，不会让请求悬挂。
 
@@ -361,7 +366,7 @@ dsh-costacean/
 
 ## 路线图
 
-- **v0.1.x** —— 六视图面板、三层计价、峰谷与缓存账本、四作用域预算、价格与预算落盘、中英双语。
+- **v0.1.x** —— 六视图面板、三层计价、峰谷与缓存账本、四作用域预算、价格与预算落盘、鲸鱼宠物卡、**首页鱼塘（拖放 / 多只 / 快捷键复制）**、清除记录、中英双语。
 - **v0.2** —— 鲸鱼气泡里的会话花费接入更多宿主来源；时间线接口瘦身；目录建议缓存。
 - **后续** —— 节假日日历（目前不建模）、跨会话总量上限、导出报表。
 
@@ -374,7 +379,7 @@ dsh-costacean/
 <details>
 <summary><b>装完看不到侧边栏图标？</b></summary>
 
-先确认 `~/.dsh/profiles/<profile>/package.json` 的 `dsh.profile.bundles` 里有 `dsh-costacean`，然后**重启** DSH。0.2.x 之前的宿主没有原生面板，会在侧边栏底部显示一个「成本」按钮。
+先确认 `~/.dsh/profiles/<profile>/package.json` 的 `dsh.profile.bundles` 里有 `dsh-costacean`，然后**重启** DSH。本插件要求 DSH `>=0.2.2-rc.3`；更早的宿主不受支持。
 
 </details>
 

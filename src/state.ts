@@ -27,12 +27,19 @@ import type { BudgetRule } from './budget.ts'
 import type { PriceRule } from './pricebook.ts'
 import { validateBudgetRules, validatePriceRules } from './routes.ts'
 
-export const STATE_VERSION = 1
+export const STATE_VERSION = 2
 
 export interface PersistedState {
   version: typeof STATE_VERSION
   prices: PriceRule[]
   budgets: BudgetRule[]
+  /**
+   * Epoch milliseconds; records that started before this instant are hidden.
+   * `0` means nothing has been cleared. The ledger itself is never deleted —
+   * usage stays in the host's session store — so this watermark is the only
+   * durable trace of a clear.
+   */
+  clearedBefore: number
 }
 
 /** A write that failed after validation; routes report this as a server error. */
@@ -77,7 +84,7 @@ export function readStateFile(file: string): PersistedState | undefined {
   } catch (error) {
     throw new Error(`could not read "${file}": ${error instanceof Error ? error.message : String(error)}`, { cause: error })
   }
-  if (!isRecord(parsed) || parsed.version !== STATE_VERSION) {
+  if (!isRecord(parsed) || (parsed.version !== 1 && parsed.version !== STATE_VERSION)) {
     throw new Error(`"${file}" is not dsh-costacean state version ${STATE_VERSION}`)
   }
   if (!Array.isArray(parsed.prices) || !validatePriceRules(parsed.prices)) {
@@ -86,10 +93,17 @@ export function readStateFile(file: string): PersistedState | undefined {
   if (!Array.isArray(parsed.budgets) || !validateBudgetRules(parsed.budgets)) {
     throw new Error(`"${file}" contains invalid budget rules`)
   }
+  // Version 1 predates the clear watermark; an absent watermark is "nothing
+  // was cleared", which is also the honest reading of an upgrade.
+  const clearedBefore = parsed.version === 1 ? 0 : parsed.clearedBefore
+  if (typeof clearedBefore !== 'number' || !Number.isFinite(clearedBefore) || clearedBefore < 0) {
+    throw new Error(`"${file}" contains an invalid clearedBefore`)
+  }
   return {
     version: STATE_VERSION,
     prices: structuredClone(parsed.prices) as PriceRule[],
     budgets: structuredClone(parsed.budgets) as BudgetRule[],
+    clearedBefore,
   }
 }
 
@@ -102,6 +116,7 @@ export function writeStateFile(file: string, state: Omit<PersistedState, 'versio
     version: STATE_VERSION,
     prices: structuredClone(state.prices),
     budgets: structuredClone(state.budgets),
+    clearedBefore: state.clearedBefore,
   }
   const temp = `${file}.${process.pid}.${Date.now()}.tmp`
   try {

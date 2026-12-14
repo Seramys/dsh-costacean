@@ -7,7 +7,7 @@ import React from 'react'
 import type { Summary } from '../src/rollup.ts'
 import { WhaleDock } from '../src/client/whale/WhaleDock.tsx'
 import { SHAPE_HEIGHT, SHAPE_WIDTH } from '../src/client/whale/shape.ts'
-import { setWhaleEnabled, setWhaleMotion, subscribeWhalePrefs, whalePrefs } from '../src/client/whale/settings.ts'
+import { selectPetSkin, setWhaleAuto, setWhaleEnabled, setWhaleMotion, setWhaleSkin, subscribeWhalePrefs, whalePrefs } from '../src/client/whale/settings.ts'
 import { setLocale } from '../src/client/locale.ts'
 import { setDisplayRate } from '../src/client/prefs.ts'
 
@@ -93,6 +93,11 @@ beforeEach(() => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   whalePrefs.enabled = true
   setWhaleMotion('full')
+  setWhaleSkin('ink')
+  setWhaleAuto(true)
+  // The card's add/remove tests mutate the list; every test starts from one
+  // default pet.
+  whalePrefs.pets = [{ id: 'pet-default', skin: 'ink', x: 0.92, y: 0.5 }]
   setLocale('zh')
   setDisplayRate(undefined)
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
@@ -104,9 +109,311 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
   setWhaleMotion('full')
+  setWhaleAuto(true)
+  whalePrefs.pets = [{ id: 'pet-default', skin: 'ink', x: 0.92, y: 0.5 }]
   setLocale('zh')
   setDisplayRate(undefined)
   document.body.replaceChildren()
+})
+
+describe('WhaleDock pet card', () => {
+  it('recolours only the selected pet', async () => {
+    stubFetch(7, 100)
+    whalePrefs.pets = [
+      { id: 'a', skin: 'ink', x: 0.3, y: 0.3 },
+      { id: 'b', skin: 'ink', x: 0.5, y: 0.5 },
+    ]
+    const view = mount(<WhaleDock />)
+    await view.flush()
+    await act(async () => { (view.container.querySelector('button[aria-label]') as HTMLButtonElement).click() })
+    const card = document.querySelector('[data-dsh-costacean-pet-card]')!
+    await act(async () => { (card.querySelector('[data-pet-preview="b"]') as HTMLElement).click() })
+    await act(async () => { (card.querySelector('[data-dsh-costacean-skin="coral"]') as HTMLButtonElement).click() })
+    expect(whalePrefs.pets[0]!.skin).toBe('ink')
+    expect(whalePrefs.pets[1]!.skin).toBe('coral')
+    view.unmount()
+  })
+
+  it('offers all-pets and selected-pet action scopes', async () => {
+    stubFetch(7, 100)
+    whalePrefs.pets = [
+      { id: 'a', skin: 'ink', x: 0.3, y: 0.3 },
+      { id: 'b', skin: 'ink', x: 0.5, y: 0.5 },
+    ]
+    const view = mount(<WhaleDock />)
+    await view.flush()
+    await act(async () => { (view.container.querySelector('button[aria-label]') as HTMLButtonElement).click() })
+    const card = document.querySelector('[data-dsh-costacean-pet-card]')!
+    const scope = card.querySelector('[data-action-scope]') as HTMLButtonElement
+    expect(scope).not.toBeNull()
+    expect(whalePrefs.actionScope).toBe('all')
+    await act(async () => { scope.click() })
+    expect(whalePrefs.actionScope).toBe('selected')
+    view.unmount()
+  })
+
+  it('shows one preview per pet, adds with +, and removes with x', async () => {
+    stubFetch(7, 100)
+    whalePrefs.pets = [
+      { id: 'a', skin: 'ink', x: 0.3, y: 0.3 },
+      { id: 'b', skin: 'coral', x: 0.5, y: 0.5 },
+      { id: 'c', skin: 'mint', x: 0.7, y: 0.7 },
+    ]
+    const view = mount(<WhaleDock />)
+    await view.flush()
+    await act(async () => { (view.container.querySelector('button[aria-label]') as HTMLButtonElement).click() })
+    const card = document.querySelector('[data-dsh-costacean-pet-card]')!
+    expect(card.querySelectorAll('[data-pet-preview]')).toHaveLength(3)
+
+    await act(async () => { (card.querySelector('[data-pet-add]') as HTMLButtonElement).click() })
+    expect(card.querySelectorAll('[data-pet-preview]')).toHaveLength(4)
+
+    const remove = card.querySelector('[data-pet-remove]') as HTMLButtonElement
+    await act(async () => { remove.click() })
+    expect(card.querySelectorAll('[data-pet-preview]')).toHaveLength(3)
+    view.unmount()
+  })
+
+  it('leaves the pet to the pond on the home page', async () => {
+    stubFetch(7, 100)
+    document.body.setAttribute('data-dsh-costacean-hero', 'true')
+    try {
+      const view = mount(<WhaleDock />)
+      await view.flush()
+      const dock = view.container.querySelector('[data-dsh-costacean-whale="dock"]')
+      expect(dock).not.toBeNull()
+      // The dock stays mounted for the card and the bubble, but the pet that
+      // sits on the composer is gone: the pond owns it on the home.
+      expect(dock?.querySelector('[data-whale-pet]')).toBeNull()
+      view.unmount()
+    } finally {
+      document.body.removeAttribute('data-dsh-costacean-hero')
+    }
+  })
+
+  it('opens the pet card on click and closes on Escape', async () => {
+    stubFetch(7, 100)
+    const view = mount(<WhaleDock onOpenPanel={() => {}} />)
+    await view.flush()
+    await act(async () => { (view.container.querySelector('button[aria-label]') as HTMLButtonElement).click() })
+    expect(document.querySelector('[data-dsh-costacean-pet-card]')).not.toBeNull()
+    await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
+    expect(document.querySelector('[data-dsh-costacean-pet-card]')).toBeNull()
+    view.unmount()
+  })
+
+  it('shows today and month figures and six skin swatches', async () => {
+    stubFetch(7, 100)
+    const view = mount(<WhaleDock />)
+    await view.flush()
+    await act(async () => { (view.container.querySelector('button[aria-label]') as HTMLButtonElement).click() })
+    const card = document.querySelector('[data-dsh-costacean-pet-card]')!
+    expect(card.textContent).toContain('$0.07')
+    expect(card.textContent).toContain('$1.00')
+    expect(card.querySelectorAll('[data-dsh-costacean-skin]')).toHaveLength(6)
+    view.unmount()
+  })
+
+  it('calls onOpenPanel from the footer button', async () => {
+    stubFetch(7, 100)
+    const open = vi.fn()
+    const view = mount(<WhaleDock onOpenPanel={open} />)
+    await view.flush()
+    await act(async () => { (view.container.querySelector('button[aria-label]') as HTMLButtonElement).click() })
+    await act(async () => {
+      document.querySelector('[data-dsh-costacean-open-panel]')!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    expect(open).toHaveBeenCalledTimes(1)
+    view.unmount()
+  })
+
+  it('plays a chip in the card preview, not only in the dock behind it', async () => {
+    stubFetch(7, 100)
+    const view = mount(<WhaleDock />)
+    await view.flush()
+    await act(async () => { (view.container.querySelector('button[aria-label]') as HTMLButtonElement).click() })
+    const card = () => document.querySelector('[data-dsh-costacean-pet-card]')!
+    expect(card().getAttribute('data-preview-state')).toBe('idle')
+    await act(async () => {
+      (document.querySelector('[data-dsh-costacean-action="party"]') as HTMLButtonElement).click()
+    })
+    expect(card().getAttribute('data-preview-state')).toBe('party')
+    view.unmount()
+  })
+
+  it('paints the card preview and the dock with the same skin colour', async () => {
+    stubFetch(7, 100)
+    const view = mount(<WhaleDock />)
+    await view.flush()
+    await act(async () => { (view.container.querySelector('button[aria-label]') as HTMLButtonElement).click() })
+    const dockStyle = view.container.querySelector('[data-dsh-costacean-whale="dock"]')?.getAttribute('style') ?? ''
+    const cardStyle = document.querySelector('[data-dsh-costacean-pet-card] svg')?.getAttribute('style') ?? ''
+    expect(dockStyle).toContain('#17181c')
+    expect(cardStyle).toContain('#17181c')
+    view.unmount()
+  })
+
+  it('renders auto-play as a switch, not a native checkbox', async () => {
+    stubFetch(7, 100)
+    const view = mount(<WhaleDock />)
+    await view.flush()
+    await act(async () => { (view.container.querySelector('button[aria-label]') as HTMLButtonElement).click() })
+    const card = document.querySelector('[data-dsh-costacean-pet-card]')!
+    expect(card.querySelector('input[type="checkbox"]')).toBeNull()
+    const toggle = card.querySelector('[role="switch"]')!
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    await act(async () => { (toggle as HTMLButtonElement).click() })
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    expect(whalePrefs.auto).toBe(false)
+    view.unmount()
+  })
+
+  it('returns focus to the pet button when the card closes', async () => {
+    stubFetch(7, 100)
+    const view = mount(<WhaleDock />)
+    await view.flush()
+    const pet = view.container.querySelector('button[aria-label]') as HTMLButtonElement
+    await act(async () => { pet.click() })
+    await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
+    expect(document.activeElement).toBe(pet)
+    view.unmount()
+  })
+
+  it('labels the close button as closing the card', async () => {
+    stubFetch(7, 100)
+    const view = mount(<WhaleDock />)
+    await view.flush()
+    await act(async () => { (view.container.querySelector('button[aria-label]') as HTMLButtonElement).click() })
+    const close = document.querySelector('[data-dsh-costacean-pet-card] button[aria-label]')!
+    expect(close.getAttribute('aria-label')).toBe('关闭鲸鱼卡片')
+    view.unmount()
+  })
+
+  it('stays above and scrolls when the card is taller than the room but the top is usable', async () => {
+    stubFetch(7, 100)
+    const rect = (top: number, bottom: number, height: number) => ({
+      top, bottom, height, left: 0, right: 320, width: 320, x: 0, y: top, toJSON: () => ({}),
+    })
+    const original = Element.prototype.getBoundingClientRect
+    Element.prototype.getBoundingClientRect = function () {
+      return this.hasAttribute('data-dsh-costacean-pet-card') ? rect(0, 450, 450) : rect(430, 460, 30)
+    }
+    try {
+      const view = mount(<WhaleDock />)
+      await view.flush()
+      await act(async () => { (view.container.querySelector('button[aria-label]') as HTMLButtonElement).click() })
+      const card = document.querySelector('[data-dsh-costacean-pet-card]')
+      expect(card?.getAttribute('data-placement')).toBe('above')
+      // Capped to the room above the pet so the composer is never covered.
+      expect((card as HTMLElement).style.maxHeight).toBe('418px')
+      view.unmount()
+    } finally {
+      Element.prototype.getBoundingClientRect = original
+    }
+  })
+
+  it('centres itself when neither side of the composer has room', async () => {
+    stubFetch(7, 100)
+    const rect = (top: number, bottom: number, height: number) => ({
+      top, bottom, height, left: 0, right: 320, width: 320, x: 0, y: top, toJSON: () => ({}),
+    })
+    const original = Element.prototype.getBoundingClientRect
+    // A 460px-tall window with the composer in the middle: ~180px above and
+    // ~180px below, neither enough for the card's fixed parts.
+    Element.prototype.getBoundingClientRect = function () {
+      return this.hasAttribute('data-dsh-costacean-pet-card') ? rect(0, 300, 300) : rect(200, 240, 40)
+    }
+    const originalHeight = window.innerHeight
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 460 })
+    try {
+      const view = mount(<WhaleDock />)
+      await view.flush()
+      await act(async () => { (view.container.querySelector('button[aria-label]') as HTMLButtonElement).click() })
+      const card = document.querySelector('[data-dsh-costacean-pet-card]')
+      expect(card?.getAttribute('data-placement')).toBe('center')
+      view.unmount()
+    } finally {
+      Element.prototype.getBoundingClientRect = original
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalHeight })
+    }
+  })
+
+  it('flips below the pet when there is no room above', async () => {
+    stubFetch(7, 100)
+    // jsdom reports a zero-height layout; make the dock sit near the top so
+    // the card must open downwards instead of clipping off-screen.
+    const rect = (top: number, bottom: number, height: number) => ({
+      top, bottom, height, left: 0, right: 320, width: 320, x: 0, y: top, toJSON: () => ({}),
+    })
+    const original = Element.prototype.getBoundingClientRect
+    Element.prototype.getBoundingClientRect = function () {
+      return this.hasAttribute('data-dsh-costacean-pet-card')
+        ? rect(0, 300, 300)
+        : rect(10, 40, 30)
+    }
+    try {
+      const view = mount(<WhaleDock />)
+      await view.flush()
+      await act(async () => { (view.container.querySelector('button[aria-label]') as HTMLButtonElement).click() })
+      const card = document.querySelector('[data-dsh-costacean-pet-card]')
+      expect(card?.getAttribute('data-placement')).toBe('below')
+      view.unmount()
+    } finally {
+      Element.prototype.getBoundingClientRect = original
+    }
+  })
+
+  it('plays an action when its chip is clicked', async () => {
+    stubFetch(7, 100)
+    const view = mount(<WhaleDock />)
+    await view.flush()
+    await act(async () => { (view.container.querySelector('button[aria-label]') as HTMLButtonElement).click() })
+    const chip = document.querySelector('[data-dsh-costacean-action="heart"]') as HTMLButtonElement
+    await act(async () => { chip.click() })
+    expect(view.container.querySelector('[data-dsh-costacean-whale="dock"]')?.getAttribute('data-state')).toBe('heart')
+    view.unmount()
+  })
+})
+
+describe('WhaleDock skin', () => {
+  it('applies the stored skin and repaints on a change', async () => {
+    stubFetch(0, 0)
+    const view = mount(<WhaleDock />)
+    await view.flush()
+    const dock = () => view.container.querySelector('[data-dsh-costacean-whale="dock"]')
+    expect(dock()?.getAttribute('data-skin')).toBe('ink')
+    // Every skin, `ink` included, writes an explicit colour: the dock sits on
+    // the accent-tinted composer, so an implicit ink would paint it blue.
+    expect(dock()?.getAttribute('style')).toContain('#17181c')
+
+    // The pet's colour lives on the pond pet now; the dock paints the first one.
+    await act(async () => { selectPetSkin('pet-default', 'coral') })
+    expect(dock()?.getAttribute('data-skin')).toBe('coral')
+    expect(dock()?.getAttribute('style')).toContain('#d9645a')
+    expect(whalePrefs.pets[0]!.skin).toBe('coral')
+    view.unmount()
+  })
+
+  it('keeps the budget tint over the skin', async () => {
+    stubFetch(0, 0)
+    setWhaleSkin('mint')
+    const view = mount(<WhaleDock sessionCents={1000} limitCents={1000} />)
+    await view.flush()
+    const dock = view.container.querySelector('[data-dsh-costacean-whale="dock"]')
+    expect(dock?.getAttribute('data-state')).toBe('over')
+    // The body paints with the budget state's tint class, not the skin's ink
+    // class; the stylesheet's `.warn`/`.danger` rules come after `.ink`, so the
+    // skin variable cannot win the cascade.
+    const overTint = view.container.querySelector('path')?.getAttribute('class')
+    expect(overTint).toBeTruthy()
+    view.unmount()
+
+    const idle = mount(<WhaleDock />)
+    await idle.flush()
+    expect(idle.container.querySelector('path')?.getAttribute('class')).not.toBe(overTint)
+    idle.unmount()
+  })
 })
 
 describe('WhaleDock', () => {
@@ -342,9 +649,11 @@ describe('WhaleDock', () => {
     view.unmount()
   })
 
-  it('translates the bubble and follows the shared display rate', async () => {
+  it('translates the bubble and keeps the ledger currency as the primary figure', async () => {
     stubFetch(123, 456)
     setLocale('en')
+    // A display rate no longer rewrites the amount: USD is the fact, the CNY
+    // figure is a labelled estimate on the panel, not in this bubble.
     setDisplayRate(7.1)
     const view = mount(<WhaleDock sessionCents={78} />)
     await view.flush()
@@ -354,7 +663,7 @@ describe('WhaleDock', () => {
 
     const bubble = view.container.querySelector('[role="tooltip"]')
     expect(bubble?.textContent).toContain('This session')
-    expect(bubble?.textContent).toContain('¥5.54')
+    expect(bubble?.textContent).toContain('$0.78')
     expect(bubble?.textContent).toContain('Today')
     expect(bubble?.textContent).toContain('This month')
     expect(bubble?.textContent).not.toContain('本会话')
@@ -374,7 +683,7 @@ describe('WhaleDock', () => {
     view.unmount()
   })
 
-  it('dispatches dsh-costacean:open on click', async () => {
+  it('opens the pet card on click, and its footer dispatches the legacy event without onOpenPanel', async () => {
     stubFetch(0, 0)
     const view = mount(<WhaleDock />)
     await view.flush()
@@ -382,7 +691,15 @@ describe('WhaleDock', () => {
     const opened = vi.fn()
     window.addEventListener('dsh-costacean:open', opened)
     await act(async () => {
-      view.container.querySelector('button')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      view.container.querySelector('button[aria-label]')!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+    // The click itself is a glance, not navigation: no event yet.
+    expect(opened).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-dsh-costacean-pet-card]')).not.toBeNull()
+
+    await act(async () => {
+      document.querySelector('[data-dsh-costacean-open-panel]')!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
     expect(opened).toHaveBeenCalledTimes(1)
     window.removeEventListener('dsh-costacean:open', opened)

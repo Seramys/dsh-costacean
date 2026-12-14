@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Analysis } from '../../../insights.ts'
 import { fetchAnalysis } from '../../api.ts'
 import { t } from '../../locale.ts'
-import { formatTokens } from '../format.ts'
+import { formatTokens, isUsableRate } from '../format.ts'
 import { AreaChart, Donut, HeatGrid, RangePills, SplitBar } from './charts.tsx'
 import { DateField } from './DateField.tsx'
 import {
@@ -20,6 +20,8 @@ import type { Metric } from './util.ts'
 
 interface AnalysisProps {
   money: (cents: number) => string
+  /** The CNY reference beside a USD figure; `undefined` when no rate is set. */
+  estimate: (cents: number) => string | undefined
   displayRate: number | undefined
 }
 
@@ -41,7 +43,7 @@ function rangeOf(preset: Preset, from: string, to: string): { from: string; to: 
 }
 
 /** The page. */
-export function AnalysisPage({ money, displayRate }: AnalysisProps) {
+export function AnalysisPage({ money, estimate, displayRate }: AnalysisProps) {
   const [preset, setPreset] = useState<Preset>('month')
   const [customFrom, setCustomFrom] = useState(() => addDays(localDay(), -29))
   const [customTo, setCustomTo] = useState(() => localDay())
@@ -128,11 +130,16 @@ export function AnalysisPage({ money, displayRate }: AnalysisProps) {
               <div className="dcDashStats">
                 <div className="dcDashStat">
                   <span className="dcDashStatLabel">{t('dashTotalSpend')}</span>
-                  <span className="dcDashStatValue">{money(data.totalCents)}</span>
+                  <span className="dcDashStatValue">
+                    {money(data.totalCents)}
+                    {estimate(data.totalCents) === undefined
+                      ? null
+                      : <em className="dcEstimate">{estimate(data.totalCents)}</em>}
+                  </span>
                   <span className="dcDashStatHint">{t('dashRecords', { count: data.records })}</span>
                 </div>
                 <div className="dcDashStat">
-                  <span className="dcDashStatLabel">Tokens</span>
+                  <span className="dcDashStatLabel">{t('dashTokens')}</span>
                   <span className="dcDashStatValue">{formatTokens(data.totalTokens)}</span>
                   <span className="dcDashStatHint">{t('dashAvgDay', { value: formatTokens(data.totalTokens / Math.max(1, data.days.length)) })}</span>
                 </div>
@@ -267,7 +274,7 @@ export function AnalysisPage({ money, displayRate }: AnalysisProps) {
               <div className="dcDashFoot">
                 <span>{t('dashRecords', { count: data.records })}</span>
                 <span>{data.unpriced > 0 ? t('dashUnpriced', { count: data.unpriced }) : t('dashAllPriced')}</span>
-                {displayRate !== undefined ? <span>USD → CNY {displayRate}</span> : null}
+                {isUsableRate(displayRate) ? <span>{t('dashRateActive', { rate: displayRate })}</span> : null}
               </div>
             </>
           )

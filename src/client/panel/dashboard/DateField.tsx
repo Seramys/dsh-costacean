@@ -21,8 +21,15 @@ interface DateFieldProps {
   ariaLabel?: string
 }
 
-const MONTHS_ZH = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
-const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
+/** Monday-first weekday initials, from the active locale. */
+function weekdayLabels(): string[] {
+  return Array.from({ length: 7 }, (_unused, index) => t(`weekday_${index + 1}`))
+}
+
+/** One month's display name, from the active locale. */
+function monthLabel(monthNumber: number): string {
+  return t(`month_${monthNumber}`)
+}
 
 /** `2026-11` → the first day of the next month. */
 function shiftMonth(monthKey: string, delta: number): string {
@@ -129,11 +136,11 @@ export function DateField({ value, min, max, onChange, ariaLabel }: DateFieldPro
             <div className="dcDatePop" role="dialog" aria-label={ariaLabel}>
               <div className="dcDatePopHead">
                 <button type="button" className="dcDateNav" aria-label={t('dashPrevMonth')} onClick={() => { setMonth(shiftMonth(month, -1)) }}>‹</button>
-                <span className="dcDatePopTitle">{year}年{MONTHS_ZH[monthNumber - 1]}</span>
+                <span className="dcDatePopTitle">{t('dateMonthTitle', { year, month: monthLabel(monthNumber) })}</span>
                 <button type="button" className="dcDateNav" aria-label={t('dashNextMonth')} onClick={() => { setMonth(shiftMonth(month, 1)) }}>›</button>
               </div>
               <div className="dcDateGrid">
-                {WEEKDAYS.map(day => <span key={day} className="dcDateWeekday">{day}</span>)}
+                {weekdayLabels().map((day, index) => <span key={index} className="dcDateWeekday">{day}</span>)}
                 {cells.map((cell, index) => {
                   if (cell === null) return <span key={`blank-${index}`} className="dcDateBlank" />
                   const allowed = inBounds(cell)

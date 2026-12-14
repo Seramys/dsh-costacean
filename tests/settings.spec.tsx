@@ -452,6 +452,47 @@ describe('CostSettings', () => {
     view.unmount()
   })
 
+  it('clears records in two steps and reports the count', async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).includes('/records/clear')) {
+        expect(init?.method).toBe('POST')
+        return new Response(JSON.stringify({ ok: true, cleared: 12 }), {
+          status: 200, headers: { 'content-type': 'application/json' },
+        })
+      }
+      return new Response(JSON.stringify(String(url).includes('/prices') ? PRICES : BUDGETS), {
+        status: 200, headers: { 'content-type': 'application/json' },
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const view = mount(<CostSettings />)
+    await view.flush()
+
+    const button = view.container.querySelector('[data-dsh-costacean-clear]') as HTMLButtonElement
+    expect(button).not.toBeNull()
+    await act(async () => { button.click() })
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/records/clear'))).toBe(false)
+    expect(button.textContent).toContain('确认')
+
+    await act(async () => { button.click() })
+    await view.flush()
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/records/clear'))).toBe(true)
+    expect(view.container.textContent).toContain('已清除 12 条')
+    view.unmount()
+  })
+
+  it('puts the display rate under the advanced section', async () => {
+    stubFetch()
+    const view = mount(<CostSettings />)
+    await view.flush()
+
+    const section = view.container.querySelector('section[aria-label="高级"]')
+    expect(section).not.toBeNull()
+    expect(section!.querySelector('input[data-field="displayRate"]')).not.toBeNull()
+    expect(view.container.textContent).toContain('估算用，不是账单')
+    view.unmount()
+  })
+
   it('applies a display rate and clears it when emptied', async () => {
     stubFetch()
     const view = mount(<CostSettings />)

@@ -79,6 +79,39 @@ interface WhaleSessionsState {
 interface WhaleSeatProps {
   sessionId?: string
   useSessions?: <T>(selector: (state: WhaleSessionsState) => T) => T
+  /** Open the resident panel; supplied by the client entry's layout bridge. */
+  onOpenPanel?: (() => void) | undefined
+}
+
+/**
+ * The host layout service slice that can select a registered main panel. It is
+ * read softly: a host without `layout` keeps the overlay/legacy-event path.
+ */
+interface LayoutServiceLike {
+  selectPanel?(id: string): void
+}
+
+/**
+ * Build the "open the full panel" action.
+ *
+ * The sidebar's own rows call `ctx.layout.selectPanel(id)`; doing the same
+ * from the pet card is the only way to open the resident panel on a host that
+ * has one (the overlay stands down there, so the legacy event has no listener).
+ * A missing service or a throwing call falls back to that event, which the
+ * overlay owns on hosts without a native panel.
+ */
+function openPanelAction(layout: LayoutServiceLike | undefined): () => void {
+  return () => {
+    try {
+      if (typeof layout?.selectPanel === 'function') {
+        layout.selectPanel(PANEL_ID)
+        return
+      }
+    } catch {
+      // Fall through to the event: an incompatible layout must not eat the click.
+    }
+    requestOpen()
+  }
 }
 
 /** A selector that reads nothing, for hosts that supply no session list. */
@@ -99,11 +132,11 @@ function noSessions<T>(_selector: (state: WhaleSessionsState) => T): T {
  * = one flex item = one gap, and the glow's containing block is the full
  * seat width, so its line can align with the card's edges exactly.
  */
-function WhaleDockSeat({ sessionId, useSessions }: WhaleSeatProps) {
+function WhaleDockSeat({ sessionId, useSessions, onOpenPanel }: WhaleSeatProps) {
   const readSessions = useSessions ?? noSessions
   const cwd = readSessions((state) => (sessionId === undefined ? undefined : state.byId[sessionId]?.cwd))
   return createElement('div', { className: 'dshCostWhaleSeat' },
-    createElement(WhaleDock, { cwd, sessionId }),
+    createElement(WhaleDock, { cwd, sessionId, ...(onOpenPanel === undefined ? {} : { onOpenPanel }) }),
     createElement(ComposerGlow))
 }
 
@@ -168,13 +201,19 @@ function requestOpen(): void {
  * @param slots - the host slots service (or a structural stand-in in tests).
  * @returns the native-panel capability flag and one disposal handle.
  */
-export function registerCostUi(slots: SlotsLike, sessions?: SessionsServiceLike): CostUiHandle {
+export function registerCostUi(
+  slots: SlotsLike,
+  sessions?: SessionsServiceLike,
+  layout?: LayoutServiceLike,
+): CostUiHandle {
   const disposers: Disposer[] = []
   const keep = (dispose: Disposer): void => { disposers.push(dispose) }
   // Render-time flag: the footer copy flips between fallback and shortcut when
   // the native panel is declared after this plugin loaded, and the overlay seat
   // stands down so the host never shows a duplicate panel.
   const state = createNativePanelState()
+  // The same "open the full panel" action for the card footer and the pond.
+  const onOpenPanel = openPanelAction(layout)
   const currentSession = currentSessionSource(sessions)
 
   // `main` keeps the spend dashboard; `settings.section` is the settings page
@@ -208,9 +247,12 @@ export function registerCostUi(slots: SlotsLike, sessions?: SessionsServiceLike)
   // no layout box — the scene is absolutely positioned inside the host's
   // conversation root and the strip is fixed — so the host's layout cannot be
   // affected.
+  // The home frame hosts the pond; it needs the same "open the panel" action
+  // the card's footer uses.
+  const HeroSeat = (props: Record<string, unknown>) => createElement(HeroFrame, { ...props, onOpenPanel })
   keep(slots.inject('conversation.hero.frame', () => slots.register(
     { name: 'conversation.hero.frame', id: 'dsh-costacean-hero', order: 10 },
-    HeroFrame,
+    HeroSeat,
   )))
 
   // The composer's accent hairline rides inside the seat registered below (see
@@ -252,9 +294,10 @@ export function registerCostUi(slots: SlotsLike, sessions?: SessionsServiceLike)
 
   // The dock row above the composer: the seat is zero-height, so the pet sits
   // just above the input box's top-right corner without moving any layout.
+  const WhaleSeat = (props: WhaleSeatProps) => WhaleDockSeat({ ...props, onOpenPanel })
   keep(slots.inject('conversation.input.dock', () => slots.register(
     { name: 'conversation.input.dock', id: 'dsh-costacean-whale', order: 30 },
-    WhaleDockSeat,
+    WhaleSeat,
   )))
 
   keep(slots.inject('settings.section', () => slots.register(
@@ -347,9 +390,10 @@ export function apply(ctx: ClientContextLike): void {
   const sessions = (ctx.get?.('sessions') ?? ctx.sessions) as SessionsServiceLike | undefined
   // The shell's theme service (ui-theme). Read softly: a host without it keeps
   // the document-attribute fallback inside `applyThemeToDocument`.
+  const layout = ctx.get?.('layout') as LayoutServiceLike | undefined
   const theme = ctx.get?.('theme') as HostThemeService | undefined
   setHostThemeService(
     theme !== undefined && typeof theme.setTheme === 'function' ? theme : undefined,
   )
-  ctx.effect(() => registerCostUi(ctx.slots, sessions).dispose, 'dsh-costacean: client registration')
+  ctx.effect(() => registerCostUi(ctx.slots, sessions, layout).dispose, 'dsh-costacean: client registration')
 }

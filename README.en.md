@@ -28,6 +28,8 @@ Every step in DSH burns tokens, but you usually only see the total on a bill lat
 
 dsh-costacean puts those answers in one panel and hangs it in three places: the full-page sidebar panel, the pixel whale above the composer, and a Cost section in Settings. The whale follows the budget colour, so you know the money is running out without opening anything.
 
+The blank home is a **pond**: hold a whale to drag it anywhere, add more with `+`, copy and paste with Ctrl+C / Ctrl+V to build a badge wall, and give each one its own skin.
+
 > **Scope**: this works on the **draft and ledger layer** (local session events), not a gateway. It never intercepts or rewrites a model request, and it makes no claim about egress-side cost protection. A gateway-style plugin can be installed **alongside** it — different layers, no conflict.
 
 ---
@@ -53,7 +55,7 @@ dsh-costacean puts those answers in one panel and hangs it in three places: the 
     <td width="50%"><img src="assets/readme/panel-analysis.png" alt="Analysis: range, daily heat, peak split, cache ledger" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>Overview — monthly total, budget ring, trend and ranking; any row drills down</sub></td>
+    <td align="center"><sub>Overview — monthly total, budget ring, trend and ranking; tool rows drill down</sub></td>
     <td align="center"><sub>Analysis — custom range, daily heat, peak/off-peak split, cache savings</sub></td>
   </tr>
   <tr>
@@ -98,7 +100,7 @@ dsh plugin --profile desktop add dsh-costacean
 npm install --legacy-peer-deps
 npm run build && npm run build:types
 npm pack
-dsh plugin --profile desktop add ./dsh-costacean-0.1.0.tgz
+dsh plugin --profile desktop add ./dsh-costacean-0.1.1.tgz
 ```
 
 Or do both steps and verify the result:
@@ -119,7 +121,7 @@ Click the whale in the sidebar, or the little whale above the composer. You get:
 
 - This month's total, the budget ring and the trend
 - Workspace / preset / model / tool / source / session rankings
-- Any row drills down into a session or a tool
+- A tool row drills into the tool ledger; a session row into the session ledger
 
 > No entry after installing? Check that `dsh.profile.bundles` in the profile's `package.json` lists `dsh-costacean`, then restart. See [troubleshooting](#faq).
 
@@ -251,11 +253,12 @@ The profile config can also set `stateFile` to a path, or `false` to disable per
 
 ### Display rate
 
-The bundled table is priced in **USD**; the panel can show **CNY**:
+The ledger, budgets and price table are always kept in **USD**, and the UI leads with USD. CNY is only a **reference estimate** in parentheses beside it:
 
-- The number is **CNY per 1 USD**, so **1 USD = 7.1 CNY** is entered as `7.1` (the placeholder is `7.1`).
-- Empty → amounts stay in the price book's own currency (`$`).
-- A zero, negative or non-numeric value is rejected and cleared; the panel falls back to USD rather than showing a wrong number.
+- The rate under Settings → Advanced is **CNY per 1 USD**, default `7.1`; at `7.1`, `$10.00` shows `(≈¥71.00)` next to it.
+- Empty → USD only, with no CNY estimate.
+- A zero, negative or non-numeric value is rejected and cleared; nothing wrong is ever shown.
+- The estimate is not a bill; the provider's invoice is the source of truth.
 
 ---
 
@@ -363,7 +366,7 @@ dsh-costacean/
 
 ## Roadmap
 
-- **v0.1.x** — six-view panel, three pricing layers, peak and cache ledgers, four-scope budgets, persisted prices/budgets, zh/en.
+- **v0.1.x** — six-view panel, three pricing layers, peak and cache ledgers, four-scope budgets, persisted prices/budgets, whale pet card, record clearing, zh/en.
 - **v0.2** — more host sources for the whale's session figure; a slimmer timeline endpoint; cached catalogue suggestions.
 - **Later** — a holiday calendar (not modelled today), a cross-session total cap, report export.
 
@@ -376,7 +379,7 @@ dsh-costacean/
 <details>
 <summary><b>No sidebar icon after installing</b></summary>
 
-Check that `dsh.profile.bundles` in `~/.dsh/profiles/<profile>/package.json` lists `dsh-costacean`, then **restart** DSH. Hosts older than 0.2.x have no native panel and show a **Cost** button at the sidebar foot instead.
+Check that `dsh.profile.bundles` in `~/.dsh/profiles/<profile>/package.json` lists `dsh-costacean`, then **restart** DSH. This plugin requires DSH `>=0.2.2-rc.3`; older hosts are not supported.
 
 </details>
 

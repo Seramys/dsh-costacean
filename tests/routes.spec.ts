@@ -4,7 +4,7 @@ import { MAX_BODY_BYTES, handleRoute, registerRoutes, totalsFromSummaries } from
 import type { RouteHost, WebRequestLike, WebResponseLike, WebServerLike } from '../src/routes.ts'
 import type { Summary } from '../src/rollup.ts'
 
-const deps = {
+const base = {
   getSummary: () => ({ totalCents: 1, currency: 'CNY', byWorkspace: [], byPreset: [], byModel: [], byTool: [], bySource: [], byDay: [], unpriced: 0 }),
   getPrices: () => [], setPrices: () => {},
   getBudgets: () => [], setBudgets: () => {},
@@ -12,14 +12,14 @@ const deps = {
 
 describe('handleRoute', () => {
   it('serves the summary as JSON', async () => {
-    const res = await handleRoute('GET', '/dsh-costacean/api/summary', '', deps, '127.0.0.1:3080', [])
+    const res = await handleRoute('GET', '/dsh-costacean/api/summary', '', base, '127.0.0.1:3080', [])
     expect(res.status).toBe(200)
     expect(JSON.parse(res.body).totalCents).toBe(1)
   })
 
   it('serves drill-down details for both collections', async () => {
     const drillDeps = {
-      ...deps,
+      ...base,
       listSessions: () => [{ id: 's-1' }],
       getSession: (id: string) => ({ session: { id }, steps: [] }),
       listTools: () => [{ tool: 'Read' }],
@@ -35,23 +35,44 @@ describe('handleRoute', () => {
   })
 
   it('does not treat a look-alike path as a drill-down', async () => {
-    const res = await handleRoute('GET', '/dsh-costacean/api/sessionsfoo', '', deps, '127.0.0.1:3080', [])
+    const res = await handleRoute('GET', '/dsh-costacean/api/sessionsfoo', '', base, '127.0.0.1:3080', [])
     expect(res.status).toBe(404)
   })
   it('rejects a write from a LAN host with 403', async () => {
-    const res = await handleRoute('PUT', '/dsh-costacean/api/prices', '[]', deps, '192.168.1.10:3080', ['192.168.1.10'])
+    const res = await handleRoute('PUT', '/dsh-costacean/api/prices', '[]', base, '192.168.1.10:3080', ['192.168.1.10'])
     expect(res.status).toBe(403)
   })
   it('rejects a body over the cap with 413', async () => {
-    const res = await handleRoute('PUT', '/dsh-costacean/api/prices', 'x'.repeat(MAX_BODY_BYTES + 1), deps, '127.0.0.1:3080', [])
+    const res = await handleRoute('PUT', '/dsh-costacean/api/prices', 'x'.repeat(MAX_BODY_BYTES + 1), base, '127.0.0.1:3080', [])
     expect(res.status).toBe(413)
   })
   it('rejects malformed JSON with 400', async () => {
-    const res = await handleRoute('PUT', '/dsh-costacean/api/prices', '{', deps, '127.0.0.1:3080', [])
+    const res = await handleRoute('PUT', '/dsh-costacean/api/prices', '{', base, '127.0.0.1:3080', [])
     expect(res.status).toBe(400)
   })
   it('returns 404 for unknown paths', async () => {
-    const res = await handleRoute('GET', '/dsh-costacean/api/nope', '', deps, '127.0.0.1:3080', [])
+    const res = await handleRoute('GET', '/dsh-costacean/api/nope', '', base, '127.0.0.1:3080', [])
+    expect(res.status).toBe(404)
+  })
+})
+
+describe('handleRoute clear', () => {
+  it('clears records over POST and reports the count', async () => {
+    const clearDeps = { ...base, clearRecords: () => 7 }
+    const res = await handleRoute('POST', '/dsh-costacean/api/records/clear', '', clearDeps, '127.0.0.1:3080', [])
+    expect(res.status).toBe(200)
+    expect(JSON.parse(res.body)).toEqual({ ok: true, cleared: 7 })
+  })
+  it('refuses GET on the clear path', async () => {
+    const res = await handleRoute('GET', '/dsh-costacean/api/records/clear', '', { ...base, clearRecords: () => 0 }, '127.0.0.1:3080', [])
+    expect(res.status).toBe(405)
+  })
+  it('refuses a LAN clear', async () => {
+    const res = await handleRoute('POST', '/dsh-costacean/api/records/clear', '', { ...base, clearRecords: () => 0 }, '192.168.1.9:3080', ['192.168.1.9'])
+    expect(res.status).toBe(403)
+  })
+  it('reports not available when the host has no clear handler', async () => {
+    const res = await handleRoute('POST', '/dsh-costacean/api/records/clear', '', base, '127.0.0.1:3080', [])
     expect(res.status).toBe(404)
   })
 })
@@ -64,7 +85,7 @@ describe('handleRoute writes', () => {
   }
   it('applies a loopback price write and reports the count', async () => {
     let saved: unknown
-    const writeDeps = { ...deps, setPrices: (rules: unknown[]) => { saved = rules } }
+    const writeDeps = { ...base, setPrices: (rules: unknown[]) => { saved = rules } }
     const body = JSON.stringify([validPrice])
     const res = await handleRoute('PUT', '/dsh-costacean/api/prices', body, writeDeps, '127.0.0.1:3080', [])
     expect(res.status).toBe(200)
@@ -75,7 +96,7 @@ describe('handleRoute writes', () => {
     const res = await handleRoute(
       'PUT', '/dsh-costacean/api/budgets',
       JSON.stringify([{ scope: 'workspace', period: 'day', amountCents: 100 }]),
-      deps, '127.0.0.1:3080', [],
+      base, '127.0.0.1:3080', [],
     )
     expect(res.status).toBe(400)
   })
@@ -83,7 +104,7 @@ describe('handleRoute writes', () => {
     const res = await handleRoute(
       'PUT', '/dsh-costacean/api/budgets',
       JSON.stringify([{ scope: 'workspace', target: '', period: 'day', amountCents: 0 }]),
-      deps, '127.0.0.1:3080', [],
+      base, '127.0.0.1:3080', [],
     )
     expect(res.status).toBe(400)
   })
@@ -91,13 +112,13 @@ describe('handleRoute writes', () => {
     const res = await handleRoute(
       'PUT', '/dsh-costacean/api/prices',
       JSON.stringify([{ provider: 'p', model: 'm', currency: 'USD', effectiveFrom: '2026-01-01' }]),
-      deps, '127.0.0.1:3080', [],
+      base, '127.0.0.1:3080', [],
     )
     expect(res.status).toBe(400)
   })
   it('applies a loopback budget write', async () => {
     let saved: unknown
-    const writeDeps = { ...deps, setBudgets: (rules: unknown[]) => { saved = rules } }
+    const writeDeps = { ...base, setBudgets: (rules: unknown[]) => { saved = rules } }
     const body = JSON.stringify([{ scope: 'global', period: 'day', amountCents: 100 }])
     const res = await handleRoute('PUT', '/dsh-costacean/api/budgets', body, writeDeps, '127.0.0.1:3080', [])
     expect(res.status).toBe(200)
@@ -106,7 +127,7 @@ describe('handleRoute writes', () => {
   it('writes one audit line before and one after the mutation', async () => {
     const lines: string[] = []
     const writeDeps = {
-      ...deps,
+      ...base,
       logger: { info: (message: string) => { lines.push(message) } },
     }
     const res = await handleRoute('PUT', '/dsh-costacean/api/budgets', '[]', writeDeps, '127.0.0.1:3080', [])
@@ -117,13 +138,13 @@ describe('handleRoute writes', () => {
     expect(records.every(record => typeof record.time === 'number')).toBe(true)
   })
   it('rejects a non-array body with 400', async () => {
-    const res = await handleRoute('PUT', '/dsh-costacean/api/prices', '{}', deps, '127.0.0.1:3080', [])
+    const res = await handleRoute('PUT', '/dsh-costacean/api/prices', '{}', base, '127.0.0.1:3080', [])
     expect(res.status).toBe(400)
   })
   it('maps a rejected rule set to a generic 400 without echoing the setter error', async () => {
     const warnings: string[] = []
     const throwing = {
-      ...deps,
+      ...base,
       setPrices: () => { throw new Error('rule {"secret":"payload"}') },
       logger: { info: () => {}, warn: (message: string) => { warnings.push(message) } },
     }
@@ -134,17 +155,17 @@ describe('handleRoute writes', () => {
     expect(warnings[0]).toContain('secret')
   })
   it('refuses a non-GET/PUT method with 405', async () => {
-    const res = await handleRoute('POST', '/dsh-costacean/api/prices', '[]', deps, '127.0.0.1:3080', [])
+    const res = await handleRoute('POST', '/dsh-costacean/api/prices', '[]', base, '127.0.0.1:3080', [])
     expect(res.status).toBe(405)
   })
   it('ignores a query string when matching the path', async () => {
-    const res = await handleRoute('GET', '/dsh-costacean/api/summary?period=day', '', deps, '127.0.0.1:3080', [])
+    const res = await handleRoute('GET', '/dsh-costacean/api/summary?period=day', '', base, '127.0.0.1:3080', [])
     expect(res.status).toBe(200)
   })
   it('selects day, all-history or the month window from the period query', async () => {
     const calls: (string | undefined)[] = []
     const periodDeps = {
-      ...deps,
+      ...base,
       getSummary: (period?: 'day' | 'month' | 'all') => { calls.push(period); return {} },
     }
     await handleRoute('GET', '/dsh-costacean/api/summary?period=day', '', periodDeps, '127.0.0.1:3080', [])
@@ -300,7 +321,7 @@ function makeHost(overrides: Partial<RouteHost> = {}): { host: RouteHost, routes
       if (typeof dispose === 'function') disposers.push(dispose)
       return dispose
     },
-    ...deps,
+    ...base,
     logger: { info: () => {}, warn: () => {} },
     ...overrides,
   }
@@ -324,13 +345,14 @@ const BUDGETS_PATH = '/dsh-costacean/api/budgets'
 const SUMMARY_PATH = '/dsh-costacean/api/summary'
 
 describe('registerRoutes', () => {
-  it('registers the seven reads plus the two drill-down prefixes, and every effect disposer unmounts its route', () => {
+  it('registers the reads, the clear write and the two drill-down prefixes, and every effect disposer unmounts its route', () => {
     const { routes, disposers } = makeHost()
     expect([...routes.keys()].sort()).toEqual([
       'exact:/dsh-costacean/api/analysis',
       'exact:/dsh-costacean/api/budgets',
       'exact:/dsh-costacean/api/meta',
       'exact:/dsh-costacean/api/prices',
+      'exact:/dsh-costacean/api/records/clear',
       'exact:/dsh-costacean/api/sessions',
       'exact:/dsh-costacean/api/summary',
       'exact:/dsh-costacean/api/tools',

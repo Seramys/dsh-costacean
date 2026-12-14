@@ -17,6 +17,7 @@ import {
   todayKey,
 } from '../src/client/hero/ActivityHeatmap.tsx'
 import { setHeroScene } from '../src/client/prefs.ts'
+import { setLocale } from '../src/client/locale.ts'
 import type { DayBucket } from '../src/rollup.ts'
 
 function mount(node: ReturnType<typeof createElement>) {
@@ -31,6 +32,8 @@ function mount(node: ReturnType<typeof createElement>) {
 }
 
 beforeEach(() => {
+  // The axis labels come from the active locale; pin Chinese for this suite.
+  setLocale('zh')
   setHeroScene('aurora')
   // The activity card fetches; the hero itself must not await it.
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({

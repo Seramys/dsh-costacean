@@ -626,6 +626,13 @@ body[data-ds-dark-theme] .dshCostTip {
   font-weight: 600;
 }
 
+
+.dshCostTipRow .dshCostTipEstimate {
+  margin-left: 4px;
+  font-style: normal;
+  font-weight: 500;
+  color: #98a2b3;
+}
 body[data-ds-dark-theme] .dshCostTipRow { color: #878e9c; }
 body[data-ds-dark-theme] .dshCostTipRow strong { color: #e9ebf1; }
 

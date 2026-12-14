@@ -15,7 +15,7 @@ import type { Summary } from '../../../rollup.ts'
 import { fetchBudgets, fetchMeta, fetchSessions, fetchSummary } from '../../api.ts'
 import { useDisplayRate, useLocale } from '../../hooks.ts'
 import { t } from '../../locale.ts'
-import { formatMoney } from '../format.ts'
+import { formatEstimate, formatMoney } from '../format.ts'
 import { AnalysisPage } from './AnalysisPage.tsx'
 import { BudgetsPage } from './BudgetsPage.tsx'
 import { OverviewPage } from './OverviewPage.tsx'
@@ -229,7 +229,14 @@ export function Dashboard({ displayRate: displayRateProp, elevated = false, onCl
 
   const money = useMemo(() => {
     const currency = base?.month.currency ?? 'USD'
-    return (cents: number): string => formatMoney(cents, currency, displayRate)
+    return (cents: number): string => formatMoney(cents, currency)
+  }, [base?.month.currency])
+
+  // The CNY reference shown beside the primary figure. It is deliberately a
+  // separate function: money stays the ledger's currency, this is an estimate.
+  const estimate = useMemo(() => {
+    const currency = base?.month.currency ?? 'USD'
+    return (cents: number): string | undefined => formatEstimate(cents, currency, displayRate)
   }, [base?.month.currency, displayRate])
 
   const currentSessionRow = useMemo(() => {
@@ -268,6 +275,7 @@ export function Dashboard({ displayRate: displayRateProp, elevated = false, onCl
           <OverviewPage
             base={base}
             money={money}
+            estimate={estimate}
             displayRate={displayRate}
             currentSession={currentSessionRow}
             query={query}
@@ -276,7 +284,7 @@ export function Dashboard({ displayRate: displayRateProp, elevated = false, onCl
           />
         )
       case 'analysis':
-        return <AnalysisPage money={money} displayRate={displayRate} />
+        return <AnalysisPage money={money} estimate={estimate} displayRate={displayRate} />
       case 'sessions':
         return (
           <SessionsPage
@@ -304,6 +312,7 @@ export function Dashboard({ displayRate: displayRateProp, elevated = false, onCl
         return (
           <BudgetsPage
             money={money}
+            estimate={estimate}
             budgets={base.budgets}
             budgetsUnavailable={base.budgetsUnavailable}
             day={base.day}

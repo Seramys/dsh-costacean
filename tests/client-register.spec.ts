@@ -88,6 +88,74 @@ describe('registerCostUi', () => {
     ])
   })
 
+  it('opens the native panel from the pet card when the layout service exists', async () => {
+    const selectPanel = vi.fn()
+    const slots = fakeSlots(['sidebar.panellist', 'main', 'conversation.input.dock', 'settings.section'])
+    registerCostUi(slots as never, undefined, { selectPanel } as never)
+    const dock = slots.registered.find(e => e.name === 'conversation.input.dock')!
+    const summary = {
+      totalCents: 0, currency: 'USD', byWorkspace: [], byPreset: [], byModel: [],
+      byTool: [], bySource: [], byDay: [], unpriced: 0, estimated: false,
+    }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(
+      JSON.stringify(String(url).includes('/budgets') ? [] : summary),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    )))
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    try {
+      await act(async () => { root.render(createElement(dock.component, {})) })
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
+      await act(async () => {
+        (container.querySelector('button[aria-label]') as HTMLButtonElement).click()
+      })
+      await act(async () => {
+        document.querySelector('[data-dsh-costacean-open-panel]')!
+          .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      })
+      expect(selectPanel).toHaveBeenCalledWith('dsh-costacean')
+    } finally {
+      await act(async () => { root.unmount() })
+      container.remove()
+    }
+  })
+
+  it('falls back to the legacy open event when selectPanel throws', async () => {
+    const opened = vi.fn()
+    window.addEventListener('dsh-costacean:open', opened)
+    const slots = fakeSlots(['sidebar.panellist', 'main', 'conversation.input.dock', 'settings.section'])
+    registerCostUi(slots as never, undefined, { selectPanel() { throw new Error('no layout') } } as never)
+    const dock = slots.registered.find(e => e.name === 'conversation.input.dock')!
+    const summary = {
+      totalCents: 0, currency: 'USD', byWorkspace: [], byPreset: [], byModel: [],
+      byTool: [], bySource: [], byDay: [], unpriced: 0, estimated: false,
+    }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(
+      JSON.stringify(String(url).includes('/budgets') ? [] : summary),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    )))
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    try {
+      await act(async () => { root.render(createElement(dock.component, {})) })
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
+      await act(async () => {
+        (container.querySelector('button[aria-label]') as HTMLButtonElement).click()
+      })
+      await act(async () => {
+        document.querySelector('[data-dsh-costacean-open-panel]')!
+          .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      })
+      expect(opened).toHaveBeenCalledTimes(1)
+    } finally {
+      window.removeEventListener('dsh-costacean:open', opened)
+      await act(async () => { root.unmount() })
+      container.remove()
+    }
+  })
+
   it('mounts the overlay on a 0.1.x host and the footer opens a real panel', async () => {
     // The old-host shape: neither `main` nor `sidebar.panellist` exists, so the
     // panel's resident seat never mounts and the footer is the only way in.

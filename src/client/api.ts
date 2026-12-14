@@ -64,7 +64,7 @@ async function errorDetail(response: Response): Promise<string | undefined> {
  * @returns the parsed JSON response.
  * @throws CostApiError on transport failure or any non-2xx response.
  */
-async function request<T>(path: string, init?: { method: 'PUT'; body: string }): Promise<T> {
+async function request<T>(path: string, init?: { method: 'PUT' | 'POST'; body?: string }): Promise<T> {
   const headers: Record<string, string> = { accept: 'application/json' }
   if (init?.body !== undefined) headers['content-type'] = 'application/json'
 
@@ -159,4 +159,15 @@ export async function fetchMeta(): Promise<InsightMeta> {
 /** Replace the budget-rule set. */
 export async function putBudgets(rules: readonly BudgetRule[]): Promise<RuleWriteResult> {
   return await request<RuleWriteResult>('/budgets', { method: 'PUT', body: JSON.stringify(rules) })
+}
+
+/** The clear route's acknowledgement: how many retained records it hid. */
+export interface ClearResult {
+  ok: true
+  cleared: number
+}
+
+/** Hide every retained record that started before now. */
+export async function clearRecords(): Promise<ClearResult> {
+  return await request<ClearResult>('/records/clear', { method: 'POST' })
 }

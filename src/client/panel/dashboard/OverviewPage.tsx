@@ -14,6 +14,8 @@ import { addDays, basename, focusOf, localDay, percentText, shortId, sortBuckets
 interface OverviewProps {
   base: BaseData
   money: (cents: number) => string
+  /** The CNY reference beside a USD figure; `undefined` when no rate is set. */
+  estimate: (cents: number) => string | undefined
   displayRate: number | undefined
   currentSession: BaseData['sessions'][number] | undefined
   query: string
@@ -75,7 +77,7 @@ function daysLeftInMonth(): number {
 }
 
 /** The page. */
-export function OverviewPage({ base, money, currentSession, query, onNavigate, onOpenTool }: OverviewProps) {
+export function OverviewPage({ base, money, estimate, currentSession, query, onNavigate, onOpenTool }: OverviewProps) {
   const storedDimension = useDefaultDimension()
   const [dim, setDim] = useState<Dim>(storedDimension)
   const [showAll, setShowAll] = useState(false)
@@ -181,6 +183,9 @@ export function OverviewPage({ base, money, currentSession, query, onNavigate, o
               <span className="dcHeroOverline">{t('month')} · {t('dashTotalSpend')}</span>
               <div className="dcHeroNumber">
                 <strong>{money(base.month.totalCents)}</strong>
+                {estimate(base.month.totalCents) === undefined
+                  ? null
+                  : <em className="dcEstimate">{estimate(base.month.totalCents)}</em>}
                 <span className="dcHeroSpark" aria-hidden="true">
                   <Sparkline days={recentDays} metric="cents" width={104} height={34} />
                 </span>

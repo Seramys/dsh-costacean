@@ -59,8 +59,13 @@
 }
 
 .ink {
-  fill: currentColor;
+  /* The chosen skin; `warn` / `danger` below come later, so a budget state
+   * always wins over the pet's colour. */
+  fill: var(--whale-skin, currentColor);
 }
+
+/* The ink skin is near-black; on a dark canvas it would vanish. */
+body[data-ds-dark-theme] .ink { fill: #e9ebf1; }
 
 /*
  * Idle breathing: a 2-frame bob (0 → 1 cell → 0) stepped with `steps(1)`, so

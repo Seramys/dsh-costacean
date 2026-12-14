@@ -4,6 +4,57 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] — 2026-12-14
+
+Follow-up release: the promises v0.1.0 made now hold, and the whale becomes a
+pond you can fill.
+
+### Added
+
+- **Home pond**: the blank area above the composer is a pond. Every pet can be
+  dragged anywhere inside it (hold 300 ms, then move), and its position is
+  stored as a fraction of the pond so it survives reloads and window resizes.
+  Pets stay inside the conversation column, never behind the sidebar or on top
+  of the input box.
+- **Multiple pets**: the card's preview strip shows one whale per pet with an
+  add button; no upper limit. Each pet has its own skin and position. `×`
+  removes a pet (the pond always keeps one).
+- **Ctrl+C / Ctrl+V**: copy the hovered pet and paste duplicates. Each paste
+  steps left and up, so repeated pastes build a diagonal badge wall. Copy and
+  paste inside inputs or the composer are never intercepted.
+- **Single-pet actions**: the card's action row has an `All / One` scope. `All`
+  plays a clip on every pet; `One` plays only on the selected pet. A single
+  click on a pet opens the card, a double click plays a random clip, and a
+  long press drags it.
+- **Whale pet card**: clicking the whale opens a card with a larger preview,
+  today / this month / budget figures, six skins and the full action catalogue,
+  plus a footer button that opens the resident panel.
+- **Skins**: ink, tide, coral, mint, amber, violet. Budget states (`warn`,
+  `over`) always paint over the chosen skin.
+- **Native panel opening**: the card calls the host layout service
+  (`selectPanel`), so the resident panel opens on 0.2.x hosts; hosts without it
+  fall back to the `dsh-costacean:open` event and the overlay.
+- **Clear records**: a two-step confirm in Settings; the host stores a
+  `clearedBefore` watermark, so cleared usage stays gone across restarts while
+  new usage still counts.
+- **CNY estimate**: USD stays the primary figure; a `≈¥` estimate in
+  parentheses can be enabled under Settings → Advanced (default 7.1).
+
+### Changed
+
+- The dock's pet is hidden on the blank home: the pond owns it there, and the
+  card opens from a click on a pond pet.
+- `state.json` is version 2; a version 1 file migrates with `clearedBefore: 0`.
+- Whale prefs gain `pets` and `actionScope`; an install from before the pond
+  migrates its single whale to the composer's top-right corner.
+- The display rate no longer rewrites amounts; it only feeds the estimate.
+- The Chinese UI no longer leaks English outside model names, units and
+  currency codes; a test enforces it.
+
+### Fixed
+
+- The whale click now has a destination on hosts that register a native panel.
+
 ## [0.1.0] — 2026-12-11
 
 First public release. A local cost meter for DeepSeek Harness: per-model

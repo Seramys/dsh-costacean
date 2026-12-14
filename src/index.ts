@@ -227,6 +227,9 @@ export function apply(ctx: HostContextLike, config?: CostConfig): void {
     book = createPriceBook(rules, priceOptions)
   }
   let budgets: BudgetRule[] = savedState?.budgets ?? [...(config?.budgets ?? [])]
+  // Records that started before this instant stay in memory (they are the
+  // host's, not ours) but are folded out of every summary.
+  let clearedBefore = savedState?.clearedBefore ?? 0
 
   /** sessionId → record key → merged record. */
   const records = new Map<string, Map<string, UsageRecord>>()
@@ -250,9 +253,9 @@ export function apply(ctx: HostContextLike, config?: CostConfig): void {
    * serving rules that will vanish on the next restart, so the setters below
    * only move in-memory state after this returns.
    */
-  const persist = (nextPrices: PriceRule[], nextBudgets: BudgetRule[]): void => {
+  const persist = (nextPrices: PriceRule[], nextBudgets: BudgetRule[], nextClearedBefore = clearedBefore): void => {
     if (stateFile === undefined) return
-    writeStateFile(stateFile, { prices: nextPrices, budgets: nextBudgets })
+    writeStateFile(stateFile, { prices: nextPrices, budgets: nextBudgets, clearedBefore: nextClearedBefore })
   }
 
   /**
@@ -274,6 +277,35 @@ export function apply(ctx: HostContextLike, config?: CostConfig): void {
     persist(rules, copied)
     budgets = copied
     invalidate()
+  }
+
+  /**
+   * Hide every retained record that started before `next` and remember it.
+   * Persist first: if the disk refuses, the in-memory watermark must not move,
+   * or a restart would resurrect records the user believes were cleared.
+   */
+  const setClearedBefore = (next: number): void => {
+    persist(rules, budgets, next)
+    clearedBefore = next
+    invalidate()
+  }
+
+  /**
+   * Clear the visible ledger. Records are counted before the watermark moves;
+   * the count is what the settings screen confirms to the user.
+   */
+  const clearRecords = (): number => {
+    const now = Date.now()
+    let cleared = 0
+    for (const byKey of records.values()) {
+      for (const record of byKey.values()) {
+        // Only records this clear newly hides: one already behind the
+        // watermark must not inflate the count on a second clear.
+        if (record.startedAt >= clearedBefore && record.startedAt < now) cleared++
+      }
+    }
+    setClearedBefore(now)
+    return cleared
   }
 
   const merge = (sessionId: string, incoming: UsageRecord): void => {
@@ -326,7 +358,11 @@ export function apply(ctx: HostContextLike, config?: CostConfig): void {
 
   const allRecords = (): UsageRecord[] => {
     const out: UsageRecord[] = []
-    for (const byKey of records.values()) out.push(...byKey.values())
+    for (const byKey of records.values()) {
+      for (const record of byKey.values()) {
+        if (record.startedAt >= clearedBefore) out.push(record)
+      }
+    }
     // Stable input order: attribute() uses it only to break same-step ties.
     out.sort((left, right) => compareRecords(left, right))
     return out
@@ -430,6 +466,7 @@ export function apply(ctx: HostContextLike, config?: CostConfig): void {
     },
     listTools: () => buildToolList(priced()),
     getTool: (name: string) => buildToolDetail(priced(), name),
+    clearRecords,
     getMeta: () => withCatalog(
       withCurrency(buildMeta(priced(), timezone, maxRecords), book.storageCurrency),
       bundledCatalog(),

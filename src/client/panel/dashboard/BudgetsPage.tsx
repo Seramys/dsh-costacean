@@ -9,6 +9,8 @@ import { basename, percentText, totalsOf } from './util.ts'
 
 interface BudgetsProps {
   money: (cents: number) => string
+  /** The CNY reference beside a USD figure; `undefined` when no rate is set. */
+  estimate: (cents: number) => string | undefined
   budgets: readonly BudgetRule[]
   budgetsUnavailable: boolean
   day: BaseData['day']
@@ -33,7 +35,7 @@ const PERIOD_LABEL: Readonly<Record<BudgetPeriod, string>> = {
 }
 
 /** The page. */
-export function BudgetsPage({ money, budgets, budgetsUnavailable, day, month, sessions, onReload }: BudgetsProps) {
+export function BudgetsPage({ money, estimate, budgets, budgetsUnavailable, day, month, sessions, onReload }: BudgetsProps) {
   const [creating, setCreating] = useState(false)
   const [scope, setScope] = useState<BudgetScope>('global')
   const [target, setTarget] = useState('')
@@ -200,6 +202,9 @@ export function BudgetsPage({ money, budgets, budgetsUnavailable, day, month, se
                     <div className="dcBudgetCardFigure">
                       <strong>{money(spent)}</strong>
                       <span>/ {money(rule.amountCents)}</span>
+                      {estimate(spent) === undefined
+                        ? null
+                        : <em className="dcEstimate">{estimate(spent)}</em>}
                     </div>
                     <div className="dcDashBudgetTrack"><span style={{ width: `${Math.min(100, Math.round(ratio * 100))}%` }} /></div>
                     <div className="dcBudgetCardStats">

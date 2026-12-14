@@ -5,7 +5,6 @@ import type { PriceRule } from '../../../pricebook.ts'
 import builtinPrices from '../../../prices/deepseek.json'
 import { fetchPrices, putPrices } from '../../api.ts'
 import { t } from '../../locale.ts'
-import { DEFAULT_DISPLAY_RATE, getDisplayRate, setDisplayRate } from '../../prefs.ts'
 import { formatTokens } from '../format.ts'
 import { isUsableRate } from '../format.ts'
 import { localDay } from './util.ts'
@@ -106,11 +105,6 @@ function PriceTable({ rules }: { rules: readonly PriceRule[] }) {
 export function PricesPage({ meta, displayRate, query, onReload }: PricesProps) {
   const [rules, setRules] = useState<PriceRule[] | undefined>(undefined)
   const [error, setError] = useState<string | undefined>(undefined)
-  // The field starts at the rate amounts are actually shown at, so saving
-  // without editing is a no-op and an empty box never reads as "no rate".
-  const [rateDraft, setRateDraft] = useState(() => String(getDisplayRate() ?? ''))
-  const [rateSaved, setRateSaved] = useState(false)
-  const [rateError, setRateError] = useState<string | undefined>(undefined)
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState<ModelDraft>(EMPTY_MODEL)
   const [addError, setAddError] = useState<string | undefined>(undefined)
@@ -196,25 +190,6 @@ export function PricesPage({ meta, displayRate, query, onReload }: PricesProps) 
     } finally {
       setAccepting(undefined)
     }
-  }
-
-  const saveRate = (): void => {
-    setRateError(undefined)
-    const text = rateDraft.trim()
-    // Empty restores the shipped default rather than dropping to the book's
-    // raw currency — this field always has a number in it.
-    if (text === '') {
-      setDisplayRate(DEFAULT_DISPLAY_RATE)
-      setRateDraft(String(DEFAULT_DISPLAY_RATE))
-      setRateSaved(true)
-      window.setTimeout(() => { setRateSaved(false) }, 1800)
-      return
-    }
-    const value = Number(text)
-    if (!Number.isFinite(value) || value <= 0) { setRateError(t('dashRateError')); return }
-    setDisplayRate(value)
-    setRateSaved(true)
-    window.setTimeout(() => { setRateSaved(false) }, 1800)
   }
 
   /**
@@ -332,27 +307,12 @@ export function PricesPage({ meta, displayRate, query, onReload }: PricesProps) 
 
         <section className="dcDashCard">
           <div className="dcDashCardHead"><div><span className="dcDashOverline">{t('dashDisplayRate')}</span><h3>{t('dashFx')}</h3></div></div>
-          <p className="dcDashHint">{t('dashFxHint')}</p>
-          <div className="dcRateRow">
-            <label>
-              <span>1 USD =</span>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={rateDraft}
-                placeholder="7.1"
-                onChange={(event) => { setRateDraft(event.target.value) }}
-                onKeyDown={(event) => { if (event.key === 'Enter') saveRate() }}
-              />
-              <span>CNY</span>
-            </label>
-            <button type="button" className="dcDashBtn" onClick={saveRate}>{t('dashSave')}</button>
-            {rateSaved ? <span className="dcDashSaved">{t('dashSaved')}</span> : null}
-          </div>
-          {rateError !== undefined ? <p className="dcDashErrorText">{rateError}</p> : null}
+          {/* Read-only here: the estimate is a display choice, edited under
+              Settings → 高级, so this page never implies the ledger is CNY. */}
           <p className="dcDashHint">
             {isUsableRate(displayRate) ? t('dashRateActive', { rate: displayRate }) : t('dashRateOff')}
           </p>
+          <p className="dcDashHint">{t('estimateNote')}</p>
         </section>
       </div>
 

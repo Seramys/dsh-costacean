@@ -2,9 +2,9 @@
  * Display formatting for the cost panel.
  *
  * Money arrives as integer cents in the price book's storage currency (the
- * built-in table is USD). `formatMoney` therefore always prints the passed
- * currency's symbol and only switches to `¥` when a USD→CNY display rate has
- * been configured — there is no hard-coded renminbi conversion.
+ * built-in table is USD). The ledger's currency is the fact, so `formatMoney`
+ * always prints that currency's own symbol. A CNY figure is a *reference*
+ * beside it — `formatEstimate` — never a replacement.
  */
 
 export type DisplayCurrency = 'CNY' | 'USD'
@@ -27,19 +27,30 @@ const tokenFormat = new Intl.NumberFormat('zh-CN', {
 const countFormat = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 })
 
 /**
- * Format integer cents for display.
+ * Format integer cents in the currency they are denominated in.
  * @param cents - amount in the storage currency's cents.
  * @param currency - the currency those cents are denominated in.
- * @param displayRate - optional CNY units per USD; when set (and greater than
- *   zero) and the amount is in USD, the value is converted and shown with `¥`.
- *   A zero/negative/non-finite rate is treated as "not configured".
- * @returns e.g. `¥1.23`, `$0.17`, `¥7.10`.
+ * @returns e.g. `¥1.23`, `$0.17`.
  */
-export function formatMoney(cents: number, currency: DisplayCurrency, displayRate?: number): string {
-  if (currency === 'USD' && isUsableRate(displayRate)) {
-    return `¥${amountFormat.format((cents / 100) * displayRate)}`
-  }
+export function formatMoney(cents: number, currency: DisplayCurrency): string {
   return `${SYMBOLS[currency]}${amountFormat.format(cents / 100)}`
+}
+
+/**
+ * A CNY reference value beside a USD figure, clearly marked as an estimate.
+ *
+ * Only a USD amount gets one: a CNY rule set is already CNY, and printing a
+ * second CNY number would be arithmetic that means nothing. The caller renders
+ * this in parentheses next to `formatMoney`, never instead of it.
+ *
+ * @param cents - amount in the storage currency's cents.
+ * @param currency - the currency those cents are denominated in.
+ * @param rate - CNY units per USD; unset or unusable means "no estimate".
+ * @returns e.g. `≈¥17.75`, or `undefined` when no estimate applies.
+ */
+export function formatEstimate(cents: number, currency: DisplayCurrency, rate?: number): string | undefined {
+  if (currency !== 'USD' || !isUsableRate(rate)) return undefined
+  return `≈¥${amountFormat.format((cents / 100) * rate)}`
 }
 
 /** A display rate only means something when it converts at a positive rate. */

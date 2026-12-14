@@ -151,9 +151,9 @@ export function SessionsPage({
                           <th>{t('dashTime')}</th>
                           <th>{t('dimModel')}</th>
                           <th>{t('dimSource')}</th>
-                          <th className="dcNum">in</th>
-                          <th className="dcNum">out</th>
-                          <th className="dcNum">cache r/w</th>
+                          <th className="dcNum">{t('dashColIn')}</th>
+                          <th className="dcNum">{t('dashColOut')}</th>
+                          <th className="dcNum">{t('dashColCache')}</th>
                           <th className="dcNum">{t('dashSpend')}</th>
                           <th>{t('dimTool')}</th>
                         </tr>
@@ -215,7 +215,7 @@ export function SessionsPage({
                       <th>{t('dashSession')}</th>
                       <th>{t('dimModel')}</th>
                       <th className="dcNum">{t('dashSteps')}</th>
-                      <th className="dcNum">Tokens</th>
+                      <th className="dcNum">{t('dashTokens')}</th>
                       <th className="dcNum">{t('dashSpend')}</th>
                       <th>{t('dashLastActive')}</th>
                     </tr>

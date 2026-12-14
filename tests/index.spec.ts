@@ -243,6 +243,30 @@ describe('host folding', () => {
     expect(all.byDay.map((day: { key: string }) => day.key)).toEqual(['2026-06-01'])
     expect(all.byDay[0].cents).toBe(100)
   })
+
+  it('drops records older than the cleared watermark', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-06-01T12:00:00Z'))
+    const h = harness()
+    const live = session()
+    live.events.push(...stepEvents(0, Date.now() - 60_000, 0, 0, 1_000_000))
+    h.sessions.push(live)
+    apply(h.ctx, { prices: PRICE, timezone: 'UTC', stateFile: false })
+    expect((await summary(h.routes)).totalCents).toBe(100)
+
+    const { res, state } = fakeResponse()
+    await h.routes.get('/dsh-costacean/api/records/clear')!(fakeRequest('POST', '/dsh-costacean/api/records/clear'), res)
+    expect(state.status).toBe(200)
+    expect(JSON.parse(state.body).cleared).toBe(1)
+    expect((await summary(h.routes)).totalCents).toBe(0)
+
+    vi.setSystemTime(new Date('2026-06-01T12:05:00Z'))
+    for (const event of stepEvents(5, Date.now(), 1, 0, 1_000_000)) {
+      live.events.push(event)
+      h.listeners[0]!(live, event)
+    }
+    expect((await summary(h.routes)).totalCents).toBe(100)
+  })
 })
 
 describe('cold backfill', () => {

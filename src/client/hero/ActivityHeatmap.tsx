@@ -29,7 +29,7 @@ import type { CSSProperties, RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import type { DayBucket } from '../../rollup.ts'
 import { fetchSummary } from '../api.ts'
-import { formatMoney, formatTokens } from '../panel/format.ts'
+import { formatEstimate, formatMoney, formatTokens } from '../panel/format.ts'
 import { useAccentTone, useDisplayRate, useLocale } from '../hooks.ts'
 import { t } from '../locale.ts'
 
@@ -40,9 +40,14 @@ export const HEAT_UNITS = ['day', 'week', 'month', 'year'] as const
 export type HeatUnit = (typeof HEAT_UNITS)[number]
 
 /** Row labels, Monday first — the same order every calendar fills. */
-const WEEKDAY_LABELS = ['一', '二', '三', '四', '五', '六', '日']
+function weekdayLabels(): string[] {
+  return Array.from({ length: 7 }, (_unused, index) => t(`weekday_${index + 1}`))
+}
 
-const MONTH_LABELS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
+/** One month's short name, from the active locale. */
+function monthLabel(month: number): string {
+  return t(`month_${month}`)
+}
 
 /** The hours labelled under the today line chart. */
 const HOUR_TICKS = [0, 6, 12, 18, 23] as const
@@ -293,7 +298,7 @@ export function buildYearCalendar(days: readonly DayBucket[], today: string = to
   const end = shiftKey(mondayOf(last), 6)
   // `start` is a Monday and `end` a Sunday, so the span is 7n+6 days.
   const columns = Math.floor((dayMs(end) - dayMs(start)) / (7 * DAY_MS)) + 1
-  const rows = WEEKDAY_LABELS.map(label => ({ label, cells: [] as YearCell[] }))
+  const rows = weekdayLabels().map(label => ({ label, cells: [] as YearCell[] }))
   for (let week = 0; week < columns; week += 1) {
     for (let day = 0; day < 7; day += 1) {
       const key = shiftKey(start, week * 7 + day)
@@ -327,7 +332,7 @@ export function buildYearCalendar(days: readonly DayBucket[], today: string = to
     }
     const month = Number(representative.slice(5, 7))
     if (month === previous) continue
-    axis.push({ column: week, label: MONTH_LABELS[month - 1] ?? '' })
+    axis.push({ column: week, label: monthLabel(month) })
     previous = month
   }
 
@@ -646,7 +651,7 @@ function MonthHeat({ calendar, money, tip }: MonthProps) {
     <div className="dshCostMonth" role="img" aria-label={t('heatmapAria')}>
       <div className="dshCostMonthCal">
         <div className="dshCostMonth-weekdays" aria-hidden="true">
-          {WEEKDAY_LABELS.map(label => <span key={label}>{label}</span>)}
+          {weekdayLabels().map((label, index) => <span key={index}>{label}</span>)}
         </div>
         <div className="dshCostMonth-grid">
           {calendar.cells.map((cell, index) => cell === null
@@ -797,7 +802,7 @@ export function ActivityHeatmap() {
   const month = useMemo(() => buildMonthCalendar(days ?? [], today), [days, today])
   const year = useMemo(() => buildYearCalendar(days ?? [], today), [days, today])
 
-  const money = (cents: number): string => formatMoney(cents, currency, displayRate)
+  const money = (cents: number): string => formatMoney(cents, currency)
 
   const meta = (): string => {
     if (failed) return t('heatmapFailed')
@@ -879,7 +884,12 @@ export function ActivityHeatmap() {
           </span>
           <span className="dshCostTipRow">
             <span>{t('heatmapTipCost')}</span>
-            <strong>{money(tip.cents)}</strong>
+            <strong>
+              {money(tip.cents)}
+              {formatEstimate(tip.cents, currency, displayRate) === undefined
+                ? null
+                : <em className="dshCostTipEstimate">{formatEstimate(tip.cents, currency, displayRate)}</em>}
+            </strong>
           </span>
         </div>,
         document.body,

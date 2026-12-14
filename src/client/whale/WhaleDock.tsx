@@ -61,11 +61,15 @@ import { fetchBudgets, fetchSessions, fetchSummary } from '../api.ts'
 import { useDisplayRate, useLocale, useWhaleMotion } from '../hooks.ts'
 import { t } from '../locale.ts'
 import { formatMoney, formatTokens } from '../panel/format.ts'
-import type { BudgetState, WhaleAction, WhaleFrame, WhaleTint, WhaleState } from './frames.ts'
+import type { BudgetState, WhaleAction, WhaleState } from './frames.ts'
 import './composer-decor.css'
-import { ACTION_SPECS, AUTONOMOUS_ACTIONS, frameFor, stateFor } from './frames.ts'
-import { SHAPE_HEIGHT, SHAPE_WIDTH } from './shape.ts'
-import { subscribeWhalePrefs, whalePrefs } from './settings.ts'
+import { ACTION_SPECS, AUTONOMOUS_ACTIONS, stateFor } from './frames.ts'
+import { WHALE_SKIN_COLORS, addPet, removePet, selectPetSkin, setActionScope, setWhaleAuto, subscribeWhalePrefs, whalePrefs } from './settings.ts'
+import type { ActionScope, PondPet } from './settings.ts'
+import { PetCard } from './PetCard.tsx'
+import { PET_CARD_EVENT } from './actionBus.ts'
+import { WhalePet } from './WhalePet.tsx'
+import type { WhaleSkin } from './settings.ts'
 import styles from './WhaleDock.module.css'
 
 /** DOM event the panel listens for (declared in ../panel/CostPanel.tsx). */
@@ -97,6 +101,12 @@ export interface WhaleDockProps {
    * host and the bubble says so instead of printing a fabricated number.
    */
   sessionCents?: number
+  /**
+   * Open the full panel. The client entry wires this to the host layout
+   * service (`selectPanel`); when it is absent the card falls back to the
+   * legacy `dsh-costacean:open` event.
+   */
+  onOpenPanel?: (() => void) | undefined
   /**
    * Explicit budget limit in cents. When `> 0` it overrides the rule the dock
    * reads from `/dsh-costacean/api/budgets`, so a host can pin a limit.
@@ -156,6 +166,53 @@ function useWhaleEnabled(): boolean {
   return enabled
 }
 
+/**
+ * Whether the blank home is showing. `HeroFrame` marks it on <body>, and the
+ * home may appear or disappear without the dock remounting, so this observes
+ * the attribute rather than sampling it once.
+ */
+function useHomePhase(): boolean {
+  const [home, setHome] = useState(() => typeof document !== 'undefined'
+    && document.body?.hasAttribute('data-dsh-costacean-hero') === true)
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return undefined
+    const read = (): void => { setHome(document.body.hasAttribute('data-dsh-costacean-hero')) }
+    read()
+    const observer = new MutationObserver(read)
+    observer.observe(document.body, { attributes: true, attributeFilter: ['data-dsh-costacean-hero'] })
+    return () => { observer.disconnect() }
+  }, [])
+  return home
+}
+
+/** Whether an action plays on every pet or the selected one. */
+function useActionScope(): ActionScope {
+  const [scope, setScope] = useState<ActionScope>(whalePrefs.actionScope)
+  useEffect(() => subscribeWhalePrefs((prefs) => { setScope(prefs.actionScope) }), [])
+  return scope
+}
+
+/** Every pond pet, subscribed so the card's previews follow add/remove/skin. */
+function usePondPets(): readonly PondPet[] {
+  const [pets, setPets] = useState<readonly PondPet[]>(whalePrefs.pets)
+  useEffect(() => subscribeWhalePrefs((prefs) => { setPets([...prefs.pets]) }), [])
+  return pets
+}
+
+/** The pet's body colour, subscribed so a settings change repaints it. */
+function useWhaleSkin(): WhaleSkin {
+  const [skin, setSkin] = useState(whalePrefs.pets[0]?.skin ?? whalePrefs.skin)
+  useEffect(() => subscribeWhalePrefs((prefs) => { setSkin(prefs.pets[0]?.skin ?? prefs.skin) }), [])
+  return skin
+}
+
+/** Whether the idle action ring runs, persisted with the other whale prefs. */
+function useWhaleAuto(): boolean {
+  const [auto, setAuto] = useState(whalePrefs.auto)
+  useEffect(() => subscribeWhalePrefs((prefs) => { setAuto(prefs.auto) }), [])
+  return auto
+}
+
 /** Subscribe to the reduced-motion preference so a change re-renders the pet. */
 function useReducedMotion(): boolean {
   const [reduced, setReduced] = useState(prefersReducedMotion)
@@ -177,66 +234,6 @@ function useReducedMotion(): boolean {
 function requestOpen(): void {
   if (typeof window === 'undefined' || typeof window.Event !== 'function') return
   window.dispatchEvent(new window.Event(OPEN_EVENT))
-}
-
-/** The tint class for a frame or an effect cell. */
-function tintClass(tint: WhaleTint): string | undefined {
-  switch (tint) {
-    case 'ink': return styles.ink
-    case 'warn': return styles.warn
-    case 'danger': return styles.danger
-    case 'water': return styles.water
-    case 'heart': return styles.heart
-    case 'note': return styles.note
-    case 'star': return styles.star
-    case 'soft': return styles.soft
-    case 'blush': return styles.blush
-    case 'gold': return styles.gold
-  }
-}
-
-interface PathGroup {
-  tint: WhaleTint
-  d: string
-}
-
-/**
- * Group painted cells by tint and merge horizontal runs into one path per
- * tint. A 128×96 body has thousands of cells; one `<path>` per colour keeps
- * the DOM small while shape frames tick at 10 fps.
- */
-function framePathGroups(frame: WhaleFrame): PathGroup[] {
-  const groups = new Map<WhaleTint, WhaleFrame['cells']>()
-  for (const cell of frame.cells) {
-    const tint = cell.tint ?? frame.tint
-    const list = groups.get(tint)
-    if (list === undefined) groups.set(tint, [cell])
-    else list.push(cell)
-  }
-
-  const result: PathGroup[] = []
-  for (const [tint, cells] of groups) {
-    cells.sort((a, b) => a.y - b.y || a.x - b.x || (a.size ?? 1) - (b.size ?? 1))
-    const commands: string[] = []
-    let index = 0
-    while (index < cells.length) {
-      const cell = cells[index]!
-      const size = cell.size ?? 1
-      let runEnd = cell.x + size
-      let next = index + 1
-      while (next < cells.length) {
-        const candidate = cells[next]!
-        if (candidate.y !== cell.y || (candidate.size ?? 1) !== size || candidate.x !== runEnd) break
-        runEnd += size
-        next += 1
-      }
-      const length = runEnd - cell.x
-      commands.push(`M${cell.x} ${cell.y}h${length}v${size}h-${length}z`)
-      index = next
-    }
-    result.push({ tint, d: commands.join('') })
-  }
-  return result
 }
 
 /** Empty totals, shared because `evaluateBudget` never mutates its input. */
@@ -277,17 +274,33 @@ function totalsOf(snapshot: Snapshot | null, sessions: readonly SessionRow[]): T
  * already-mounted pet without a reload.
  * @param props - optional session spend, limit override and workspace cwd.
  */
-export function WhaleDock({ sessionCents, limitCents, cwd, sessionId }: WhaleDockProps) {
+export function WhaleDock({ sessionCents, limitCents, cwd, sessionId, onOpenPanel }: WhaleDockProps) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [budgetRules, setBudgetRules] = useState<readonly BudgetRule[]>([])
   const [sessionRows, setSessionRows] = useState<readonly SessionRow[]>([])
   const [tick, setTick] = useState(0)
   const [reaction, setReaction] = useState<WhaleAction | null>(null)
   const [hovered, setHovered] = useState(false)
+  const [cardOpen, setCardOpen] = useState(false)
+  // The idle ring is on by default; the card's switch can silence it.
+  const auto = useWhaleAuto()
   const bubbleId = useId()
   useLocale()
   const displayRate = useDisplayRate()
   const enabled = useWhaleEnabled()
+  const skin = useWhaleSkin()
+  // On the home the pond owns the pets; the dock keeps only the card seat.
+  const home = useHomePhase()
+
+  // The pond's double click asks for this card; the pet button is hidden on
+  // the home, so without this listener there would be no way to open it.
+  useEffect(() => {
+    const open = (): void => { setCardOpen(true) }
+    window.addEventListener(PET_CARD_EVENT, open)
+    return () => { window.removeEventListener(PET_CARD_EVENT, open) }
+  }, [])
+  const pets = usePondPets()
+  const actionScope = useActionScope()
   const systemReduced = useReducedMotion()
   const motion = useWhaleMotion()
   // `off` is exactly reduced motion; `subtle` keeps only the CSS breathing.
@@ -455,7 +468,7 @@ export function WhaleDock({ sessionCents, limitCents, cwd, sessionId }: WhaleDoc
   // afterwards the ring walks the whole vocabulary. Reduced motion stops the
   // ring, and `subtle` keeps only the CSS breathing.
   useEffect(() => {
-    if (!enabled || reduced || subtle) return undefined
+    if (!enabled || reduced || subtle || !auto) return undefined
     let index = 0
     const id = setInterval(() => {
       if (budgetStateRef.current !== 'idle') return
@@ -467,7 +480,7 @@ export function WhaleDock({ sessionCents, limitCents, cwd, sessionId }: WhaleDoc
       })
     }, BLINK_MS)
     return () => { clearInterval(id) }
-  }, [enabled, reduced, subtle])
+  }, [enabled, reduced, subtle, auto])
 
   // Retire an action after its own duration. Keyed on the action value so a
   // fresh spout restarts its own timer.
@@ -499,18 +512,14 @@ export function WhaleDock({ sessionCents, limitCents, cwd, sessionId }: WhaleDoc
     return () => { cancelAnimationFrame(raf) }
   }, [enabled, animating])
 
-  const frame = frameFor(state, animating ? tick : 0)
   // Idle breathing rides a CSS keyframe (compositor-driven, no JS frame loop),
   // so the resting pet is alive without spending a requestAnimationFrame.
   // `subtle` keeps exactly this: the CSS breathing, no frame loop or actions.
   const breathe = state === 'idle' && !reduced
-  const motionStyle: CSSProperties | undefined = spec === undefined
-    ? undefined
-    : { ['--whale-action-ms' as string]: `${spec.ms}ms` } as CSSProperties
 
   const money = useCallback(
-    (cents: number): string => formatMoney(cents, snapshot?.currency ?? 'USD', displayRate),
-    [snapshot?.currency, displayRate],
+    (cents: number): string => formatMoney(cents, snapshot?.currency ?? 'USD'),
+    [snapshot?.currency],
   )
 
   if (!enabled) return null
@@ -523,14 +532,19 @@ export function WhaleDock({ sessionCents, limitCents, cwd, sessionId }: WhaleDoc
       data-dsh-costacean-whale="dock"
       data-state={state}
       data-level={budgetState}
+      data-skin={skin}
+      style={{ '--whale-skin': WHALE_SKIN_COLORS[skin] } as CSSProperties}
     >
+      {home ? null : (
       <button
         type="button"
         className={styles.pet}
         aria-label={t('whaleAria')}
-        aria-describedby={hovered ? bubbleId : undefined}
-        onClick={requestOpen}
+        aria-describedby={hovered && !cardOpen ? bubbleId : undefined}
+        aria-expanded={cardOpen}
+        onClick={() => { setCardOpen(open => !open) }}
         onMouseEnter={() => {
+          if (cardOpen) return
           setHovered(true)
           // A greeting on the first hover of a burst; budget states stay put.
           if (budgetStateRef.current !== 'idle' || reducedRef.current || subtleRef.current) return
@@ -543,21 +557,42 @@ export function WhaleDock({ sessionCents, limitCents, cwd, sessionId }: WhaleDoc
         onFocus={() => { setHovered(true) }}
         onBlur={() => { setHovered(false) }}
       >
-        <svg
-          className={breathe ? `${styles.svg} ${styles.breathe}` : styles.svg}
-          data-motion={frame.motion}
-          style={motionStyle}
-          viewBox={`0 0 ${SHAPE_WIDTH} ${SHAPE_HEIGHT}`}
-          role="img"
-          aria-label={t('whaleShapeAria')}
-          shapeRendering="geometricPrecision"
-        >
-          {framePathGroups(frame).map((group) => (
-            <path key={group.tint} d={group.d} className={tintClass(group.tint)} />
-          ))}
-        </svg>
+        <WhalePet
+          state={state}
+          skin={skin}
+          tick={animating ? tick : 0}
+          {...(spec === undefined ? {} : { actionMs: spec.ms })}
+          size={48}
+          className={breathe ? styles.breathe : undefined}
+          label={t('whaleShapeAria')}
+        />
       </button>
-      {hovered
+      )}
+      <PetCard
+        open={cardOpen}
+        onClose={() => { setCardOpen(false) }}
+        {...(onOpenPanel === undefined ? {} : { onOpenPanel })}
+        budgetState={budgetState}
+        figures={{
+          currency: snapshot?.currency ?? 'USD',
+          ...(displayRate === undefined ? {} : { displayRate }),
+          ...(snapshot === null ? {} : { dayCents: snapshot.dayCents, monthCents: snapshot.monthCents }),
+          ...(sessionSpend === undefined ? {} : { sessionCents: sessionSpend }),
+          spentCents: spent,
+          limitCents: activeLimit.limitCents,
+        }}
+        pets={pets}
+        onSkin={(petId, next) => { selectPetSkin(petId, next) }}
+        onAddPet={addPet}
+        onRemovePet={removePet}
+        onAction={(action) => { setReaction(action) }}
+        auto={auto}
+        onAutoChange={(next) => { setWhaleAuto(next) }}
+        actionScope={actionScope}
+        onActionScope={(next) => { setActionScope(next) }}
+        reduced={reduced}
+      />
+      {hovered && !cardOpen
         ? (
           <div className={styles.bubble} id={bubbleId} role="tooltip">
             <span className={styles.bubbleRow}>

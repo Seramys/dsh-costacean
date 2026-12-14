@@ -22,6 +22,7 @@
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { ActivityHeatmap } from './ActivityHeatmap.tsx'
+import { PondLayer } from '../whale/PondLayer.tsx'
 import { useAccentTone, useHeroScene } from '../hooks.ts'
 import { useSceneParallax } from './useSceneParallax.ts'
 import './hero.css'
@@ -40,7 +41,7 @@ export interface HeroFrameProps {
 }
 
 /** Paint the home scene around the host's content. */
-export function HeroFrame({ owner, hero: heroProp, children }: HeroFrameProps) {
+export function HeroFrame({ owner, hero: heroProp, children, onOpenPanel }: HeroFrameProps & { onOpenPanel?: () => void }) {
   // Accept both shapes: the 0.2.2 renderer passes `{ owner, children }`, while
   // an earlier contract passed the owner fields inline.
   const hero = owner?.hero === true || heroProp === true
@@ -106,6 +107,9 @@ export function HeroFrame({ owner, hero: heroProp, children }: HeroFrameProps) {
           )
         : null}
       {hero ? <ActivityHeatmap /> : null}
+      {/* The pond is home-only: on a session the conversation owns the area,
+          and the dock's pet sits above the composer as before. */}
+      {hero ? <PondLayer onOpenPanel={onOpenPanel} /> : null}
       {children}
     </>
   )

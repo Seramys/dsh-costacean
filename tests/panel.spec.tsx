@@ -150,16 +150,16 @@ describe('CostPanel dashboard', () => {
     view.unmount()
   })
 
-  it('reads the shared display rate when no prop pins one', async () => {
-    stubFetch(summary({ totalCents: 100 }), summary({ totalCents: 100 }))
+  it('keeps USD as the primary figure and adds a CNY estimate', async () => {
+    stubFetch(summary({ totalCents: 1000 }), summary({ totalCents: 1000 }))
     const view = mount(<CostPanel />)
     await view.flush()
-    // The harness clears the rate before each test, so amounts print in the
-    // price book's own currency until a rate is set.
-    expect(view.container.textContent).toContain('$1.00')
+    expect(view.container.querySelector('.dcHeroNumber strong')?.textContent).toBe('$10.00')
+    expect(view.container.querySelector('.dcHeroNumber .dcEstimate')).toBeNull()
 
     await act(async () => { setDisplayRate(7.1) })
-    expect(view.container.textContent).toContain('¥7.10')
+    expect(view.container.querySelector('.dcHeroNumber strong')?.textContent).toBe('$10.00')
+    expect(view.container.querySelector('.dcHeroNumber .dcEstimate')?.textContent).toContain('≈¥71.00')
     view.unmount()
   })
 

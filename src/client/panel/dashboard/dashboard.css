@@ -595,6 +595,16 @@ body[data-ds-dark-theme] .dshCostScope .dcDashLoading span {
 }
 
 .dshCostScope .dcHeroNumber .dcHeroSpark { margin-left: auto; align-self: flex-end; flex: none; opacity: 0.9; }
+/* The CNY reference: small, muted, and never mistaken for the primary figure. */
+.dshCostScope .dcEstimate {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dc-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 
 .dshCostScope .dcHeroHint {
   display: block;
@@ -1352,6 +1362,12 @@ body[data-ds-dark-theme] .dshCostScope .dcToolCardBar { background: rgba(255, 25
 @container dccost (max-width: 980px) {
   .dshCostScope .dcOvGrid { grid-template-columns: 1fr; }
   .dshCostScope .dcOvSide { position: static; }
+  /* One column: the three stat cards fit side by side, so 今日 no longer sits
+   * alone on a row of its own. */
+  .dshCostScope .dcHeroStats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* The ring row otherwise stretches across the full width and leaves a wide
+   * empty band beside two short lines. */
+  .dshCostScope .dcHeroMeta { max-width: 420px; }
   .dshCostScope .dcDashSplit { grid-template-columns: 1fr; }
   .dshCostScope .dcDashStats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dshCostScope .dcBudgetFormGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1369,6 +1385,7 @@ body[data-ds-dark-theme] .dshCostScope .dcToolCardBar { background: rgba(255, 25
   .dshCostScope .dcDashSearch { width: 100%; margin-left: 0; }
   .dshCostScope .dcSessionHero { flex-direction: column; }
   .dshCostScope .dcHeroStats { grid-template-columns: 1fr 1fr; }
+  .dshCostScope .dcHeroMeta { max-width: none; }
 }
 
 @container dccost (max-width: 620px) {

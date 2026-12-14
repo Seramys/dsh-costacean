@@ -40,10 +40,12 @@ const ANALYSIS_PATH = `${API_PREFIX}/analysis`
 const SESSIONS_PATH = `${API_PREFIX}/sessions`
 const TOOLS_PATH = `${API_PREFIX}/tools`
 const META_PATH = `${API_PREFIX}/meta`
+/** Clears the visible ledger by moving the watermark to "now". */
+export const CLEAR_PATH = `${API_PREFIX}/records/clear`
 const READ_PATHS: ReadonlySet<string> = new Set([
   SUMMARY_PATH, PRICES_PATH, BUDGETS_PATH, ANALYSIS_PATH, SESSIONS_PATH, TOOLS_PATH, META_PATH,
 ])
-const WRITE_PATHS: ReadonlySet<string> = new Set([PRICES_PATH, BUDGETS_PATH])
+const WRITE_PATHS: ReadonlySet<string> = new Set([PRICES_PATH, BUDGETS_PATH, CLEAR_PATH])
 
 /**
  * The drill-down collections, served by a prefix route below.
@@ -101,6 +103,8 @@ export interface RouteDeps {
   getTool?(name: string): unknown
   /** Prices/caliber facts (timezone, caps, counts). */
   getMeta?(): unknown
+  /** Hide every retained record that started before now; returns the count. */
+  clearRecords?(): number
   logger?: LoggerLike
 }
 
@@ -133,7 +137,10 @@ export async function handleRoute(
   // A drill-down path is `<collection>/<id>` — require the separator so
   // `/dsh-costacean/api/sessionsfoo` is not mistaken for a session detail.
   const drill = pathname !== undefined && READ_PREFIXES.some(prefix => pathname.startsWith(`${prefix}/`))
-  if (pathname === undefined || (!READ_PATHS.has(pathname) && !drill)) return problem(404, 'not found')
+  if (pathname === undefined
+    || (!READ_PATHS.has(pathname) && !WRITE_PATHS.has(pathname) && !drill)) {
+    return problem(404, 'not found')
+  }
 
   const upperMethod = method.toUpperCase()
   // A non-GET request to a mutating path is fenced as tightly as the mutation
@@ -174,6 +181,19 @@ export async function handleRoute(
     case META_PATH:
       if (upperMethod !== 'GET') return problem(405, 'method not allowed')
       return deps.getMeta === undefined ? problem(404, 'not available') : json(200, deps.getMeta())
+    case CLEAR_PATH: {
+      if (upperMethod !== 'POST') return problem(405, 'method not allowed')
+      if (deps.clearRecords === undefined) return problem(404, 'not available')
+      try {
+        const cleared = deps.clearRecords()
+        audit(deps.logger, 'records:clear', cleared)
+        return json(200, { ok: true, cleared })
+      } catch (error) {
+        if (!isStateWriteError(error)) throw error
+        deps.logger?.warn?.(`dsh-costacean: records clear could not be saved: ${error.message}`)
+        return problem(500, 'could not save state')
+      }
+    }
     default: {
       if (upperMethod !== 'GET') return problem(405, 'method not allowed')
       const sessionPrefix = `${SESSIONS_PATH}/`
@@ -443,7 +463,9 @@ export interface RouteHost extends RouteDeps {
  * @param opts - deployment authorities allowed to read.
  */
 export function registerRoutes(ctx: RouteHost, opts: { trustedHosts: readonly string[] }): void {
-  const exactPaths = [SUMMARY_PATH, PRICES_PATH, BUDGETS_PATH, ANALYSIS_PATH, SESSIONS_PATH, TOOLS_PATH, META_PATH]
+  const exactPaths = [
+    SUMMARY_PATH, PRICES_PATH, BUDGETS_PATH, ANALYSIS_PATH, SESSIONS_PATH, TOOLS_PATH, META_PATH, CLEAR_PATH,
+  ]
   const mounts: Array<{ kind: 'exact' | 'prefix'; path: string }> = [
     ...exactPaths.map(path => ({ kind: 'exact' as const, path })),
     ...READ_PREFIXES.map(path => ({ kind: 'prefix' as const, path })),
