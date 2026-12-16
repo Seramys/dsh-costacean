@@ -1,6 +1,6 @@
 {
   "name": "dsh-costacean",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "DSH 的成本表：按模型计价，把花费切到工作区/预设/模型/工具/来源/会话，缓存与峰谷单独算账，预算临近变琥珀、超支变红。纯本地，不联网。Cost meter for DeepSeek Harness: per-model pricing across six cuts, cache and peak/off-peak ledgers, soft budgets. Local-only.",
   "license": "MIT",
   "author": "Seramys",
@@ -39,7 +39,7 @@
     "./package.json": "./package.json"
   },
   "engines": {
-    "dsh": ">=0.2.2-rc.3 <0.3.0",
+    "dsh": ">=0.2.2-rc.3 || >=0.3.0-0",
     "node": ">=20"
   },
   "dsh": {

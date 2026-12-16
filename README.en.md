@@ -6,7 +6,7 @@
 
 **The cost meter for DeepSeek Harness** · per-model pricing · six cuts · cache and peak ledgers · budgets that change colour
 
-[![CI](https://github.com/Seramys/dsh-costacean/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Seramys/dsh-costacean/actions/workflows/ci.yml) [![Release](https://github.com/Seramys/dsh-costacean/actions/workflows/release.yml/badge.svg)](https://github.com/Seramys/dsh-costacean/actions/workflows/release.yml) [![npm](https://img.shields.io/npm/v/dsh-costacean?color=2557D6&label=npm)](https://www.npmjs.com/package/dsh-costacean) [![License: MIT](https://img.shields.io/badge/License-MIT-2557D6?style=flat-square)](LICENSE) [![Node](https://img.shields.io/badge/Node-%E2%89%A520-2F6F4F?style=flat-square)](package.json) [![DSH](https://img.shields.io/badge/DSH-0.2.x-4F46E5?style=flat-square)](#compatibility) [![Local only](https://img.shields.io/badge/network-zero-B0740F?style=flat-square)](#privacy)
+[![CI](https://github.com/Seramys/dsh-costacean/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Seramys/dsh-costacean/actions/workflows/ci.yml) [![Release](https://github.com/Seramys/dsh-costacean/actions/workflows/release.yml/badge.svg)](https://github.com/Seramys/dsh-costacean/actions/workflows/release.yml) [![npm](https://img.shields.io/npm/v/dsh-costacean?color=2557D6&label=npm)](https://www.npmjs.com/package/dsh-costacean) [![License: MIT](https://img.shields.io/badge/License-MIT-2557D6?style=flat-square)](LICENSE) [![Node](https://img.shields.io/badge/Node-%E2%89%A520-2F6F4F?style=flat-square)](package.json) [![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.2.2--rc.3-4F46E5?style=flat-square)](#compatibility) [![Local only](https://img.shields.io/badge/network-zero-B0740F?style=flat-square)](#privacy)
 
 > "Models charge by the token. A plugin should tell you what those tokens cost."
 
@@ -292,10 +292,10 @@ A malformed URL escape returns 404 instead of hanging the request.
 
 ## Compatibility
 
-- **DSH** `>=0.2.2-rc.3 <0.3.0` (`engines.dsh`).
+- **DSH** `>=0.2.2-rc.3` (`engines.dsh`) with **no upper bound**: every stable and prerelease from 0.2.2-rc.3 on installs, including 0.3.x. The floor is 0.2.2-rc.3.
 - **Node** `>=20` for the host half.
 - **React** 18 as a peer dependency (supplied by the shell module table, not bundled).
-- Hosts with a native sidebar panel (0.2.x): sidebar rail icon plus the full-page panel.
+- Hosts with a native sidebar panel (0.2.x and later): sidebar rail icon plus the full-page panel.
 - Hosts without one: degrades to a **footer button plus a floating overlay**; the whale and the panel's settings page still appear.
 
 Apart from React, the client bundle imports nothing from the host module table: the `@deepseek-ai/*` API is consumed **structurally** through the injected `slots` service, so no host UI package is imported at runtime.
