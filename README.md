@@ -6,7 +6,7 @@
 
 **DSH 的成本表** · 按模型计价 · 六种切分 · 缓存与峰谷单独算账 · 预算临界变色
 
-[![CI](https://github.com/Seramys/dsh-costacean/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Seramys/dsh-costacean/actions/workflows/ci.yml) [![Release](https://github.com/Seramys/dsh-costacean/actions/workflows/release.yml/badge.svg)](https://github.com/Seramys/dsh-costacean/actions/workflows/release.yml) [![npm](https://img.shields.io/npm/v/dsh-costacean?color=2557D6&label=npm)](https://www.npmjs.com/package/dsh-costacean) [![License: MIT](https://img.shields.io/badge/License-MIT-2557D6?style=flat-square)](LICENSE) [![Node](https://img.shields.io/badge/Node-%E2%89%A520-2F6F4F?style=flat-square)](package.json) [![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.2.2--rc.3-4F46E5?style=flat-square)](#兼容性) [![Local only](https://img.shields.io/badge/network-zero-B0740F?style=flat-square)](#隐私与安全)
+[![CI](https://github.com/Seramys/dsh-costacean/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Seramys/dsh-costacean/actions/workflows/ci.yml) [![Release](https://github.com/Seramys/dsh-costacean/actions/workflows/release.yml/badge.svg)](https://github.com/Seramys/dsh-costacean/actions/workflows/release.yml) [![npm](https://img.shields.io/npm/v/dsh-costacean?color=2557D6&label=npm)](https://www.npmjs.com/package/dsh-costacean) [![License: MIT](https://img.shields.io/badge/License-MIT-2557D6?style=flat-square)](LICENSE) [![Node](https://img.shields.io/badge/Node-%E2%89%A520-2F6F4F?style=flat-square)](package.json) [![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.2.0--rc.1-4F46E5?style=flat-square)](#兼容性) [![Local only](https://img.shields.io/badge/network-zero-B0740F?style=flat-square)](#隐私与安全)
 
 > 「模型按 token 收钱，插件得告诉你 token 变成了多少钱。」
 
@@ -291,7 +291,7 @@ $DSH_HOME/dsh-costacean.json  # DSH 自己的 home
 
 ## 兼容性
 
-- **DSH** `>=0.2.2-rc.3`（`engines.dsh`），**没有上限**：0.2.2-rc.3 及以后的正式版与预发布版都能装，包含 0.3.x。最低支持版本是 `0.2.2-rc.3`。
+- **DSH** `>=0.2.0-rc.1`（`engines.dsh`），**没有上限**：0.2.0-rc.1 及以后的正式版与预发布版都能装，包含 0.3.x 与后续版本。最低支持版本是 `0.2.0-rc.1`。
 - **Node** `>=20`（宿主侧）。
 - **React** 18（peer 依赖，走宿主模块表，不打进包里）。
 - 原生侧边栏面板的主机（0.2.x 起）：侧边栏栏位图标 + 全页面板。
@@ -380,7 +380,7 @@ dsh-costacean/
 <details>
 <summary><b>装完看不到侧边栏图标？</b></summary>
 
-先确认 `~/.dsh/profiles/<profile>/package.json` 的 `dsh.profile.bundles` 里有 `dsh-costacean`，然后**重启** DSH。本插件要求 DSH `>=0.2.2-rc.3`；更早的宿主不受支持。
+先确认 `~/.dsh/profiles/<profile>/package.json` 的 `dsh.profile.bundles` 里有 `dsh-costacean`，然后**重启** DSH。本插件要求 DSH `>=0.2.0-rc.1`；更早的宿主不受支持。
 
 </details>
 

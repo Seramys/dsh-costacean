@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.5] — 2026-12-16
+
+### Changed
+
+- **`engines.dsh` lowered to `>=0.2.0-rc.1`** and left open-ended: every DSH
+  release from 0.2.0-rc.1 onward installs, including 0.3.x and later. 0.1.4
+  used `>=0.2.2-rc.3 || >=0.3.0-0`; this simply moves the floor down to the
+  oldest host that loads the plugin.
+
+  Measured with dshq `doctor --real` against **0.2.0-rc.2, 0.2.2-rc.5 and
+  0.3.0-rc.2**: all three `loaded: true`, `incompatible: false`.
+
+  Note on how the range is enforced: npm and pnpm treat `engines` as advisory
+  and never block an install; the gate is DSH itself, which evaluates the range
+  with `includePrerelease: true`, so `>=0.2.0-rc.1` admits every prerelease
+  from that point on. The earlier two-clause form existed to work around a
+  npm-side restriction that turned out not to apply to installation.
+
 ## [0.1.4] — 2026-12-16
 
 ### Changed
