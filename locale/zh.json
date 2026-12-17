@@ -415,5 +415,7 @@
   "whaleScopeSelected": "单只",
   "settingsPreferences": "偏好",
   "settingsPreferencesTitle": "显示与语言",
-  "settingsData": "数据"
+  "settingsData": "数据",
+  "hostHalfMissing": "宿主侧没有响应：面板界面来自浏览器端，数据来自宿主端。通常是插件没有装在当前配置里，或宿主还没启动完成。重装插件并重启宿主后再试。",
+  "hostHalfMissingHint": "面板界面来自浏览器端，数据来自宿主端；只启用其中一半就会出现这个错误。"
 }

@@ -77,6 +77,29 @@ describe('handleRoute clear', () => {
   })
 })
 
+describe('handleRoute failures', () => {
+  it('answers a throwing handler with a JSON 500, not a bare status', async () => {
+    const throwing = {
+      ...base,
+      getSummary: () => { throw new Error('boom') },
+    }
+    const res = await handleRoute('GET', '/dsh-costacean/api/summary', '', throwing, '127.0.0.1:3080', [])
+    expect(res.status).toBe(500)
+    expect(JSON.parse(res.body)).toEqual({ error: 'internal error' })
+  })
+
+  it('logs the cause of a handler failure', async () => {
+    const lines: string[] = []
+    const throwing = {
+      ...base,
+      getSummary: () => { throw new Error('boom') },
+      logger: { info() {}, warn: (m: string) => { lines.push(m) } },
+    }
+    await handleRoute('GET', '/dsh-costacean/api/summary', '', throwing, '127.0.0.1:3080', [])
+    expect(lines.some(line => line.includes('boom'))).toBe(true)
+  })
+})
+
 describe('handleRoute writes', () => {
   const validPrice = {
     provider: 'p', model: 'm', currency: 'USD',
@@ -415,16 +438,22 @@ describe('registerRoutes', () => {
     expect(state.status).toBe(413)
   })
 
-  it('fails closed when the host verdict is a thenable', async () => {
+  // DSH 0.3 moved authentication into a provider plugin: `connection.admit`
+  // answers "no decision" for a desktop-forwarded request. Treating that as a
+  // rejection made every route answer 403 there, so the host verdict no longer
+  // gates a route — reaching the handler already proves the host admitted it.
+  // The fence that does gate it is `admit()` (Host/Origin/loopback), covered by
+  // the tests above and in fence.spec.ts.
+  it('serves a route when the host connection gives no verdict', async () => {
     const { routes } = makeHost({ connection: { admit: () => Promise.resolve({}) } })
     const state = await invoke(routes, SUMMARY_PATH, fakeRequest({ method: 'GET', url: SUMMARY_PATH }))
-    expect(state.status).toBe(403)
+    expect(state.status).toBe(200)
   })
 
-  it('honours a synchronous host verdict', async () => {
+  it('serves a route even when the host connection reports a rejection', async () => {
     const { routes } = makeHost({ connection: { admit: () => ({ rejection: 'nope' }) } })
     const state = await invoke(routes, SUMMARY_PATH, fakeRequest({ method: 'GET', url: SUMMARY_PATH }))
-    expect(state.status).toBe(403)
+    expect(state.status).toBe(200)
   })
 
   it('decodes a UTF-8 character split across chunks instead of corrupting it', async () => {

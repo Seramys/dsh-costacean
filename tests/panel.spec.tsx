@@ -125,6 +125,15 @@ afterEach(() => {
 })
 
 describe('CostPanel dashboard', () => {
+  it('explains a 400 instead of showing the raw status', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 400 })))
+    const view = mount(<CostPanel />)
+    await view.flush()
+    expect(view.container.textContent).toContain('宿主侧没有响应')
+    expect(view.container.textContent).not.toContain('request failed with 400')
+    view.unmount()
+  })
+
   it('is a real React element', () => {
     expect(React.isValidElement(<CostPanel />)).toBe(true)
   })

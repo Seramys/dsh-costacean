@@ -94,6 +94,21 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+/**
+ * Turn a transport failure into something a person can act on.
+ *
+ * A 400 with no body is the host's own fallback for a route handler that does
+ * not exist. The panel UI arrives with the browser bundle, so it can render
+ * while the host half is absent — a plugin removed from the profile's
+ * `dependencies`, or a host that has not finished starting. The raw text
+ * ("request failed with 400") names neither cause nor fix.
+ */
+function dashboardErrorText(error: unknown): string {
+  const status = (error as { status?: unknown } | null)?.status
+  if (status === 400 || status === 404) return t('hostHalfMissing')
+  return errorText(error)
+}
+
 interface PageBoundaryState {
   message: string | undefined
 }
@@ -189,9 +204,9 @@ export function Dashboard({ displayRate: displayRateProp, elevated = false, onCl
       }
       void requests.then(([day, month, all, budgets, meta, sessions]) => {
         if (cancelled) return
-        if (day.status === 'rejected') { setError(errorText(day.reason)); return }
-        if (month.status === 'rejected') { setError(errorText(month.reason)); return }
-        if (all.status === 'rejected') { setError(errorText(all.reason)); return }
+        if (day.status === 'rejected') { setError(dashboardErrorText(day.reason)); return }
+        if (month.status === 'rejected') { setError(dashboardErrorText(month.reason)); return }
+        if (all.status === 'rejected') { setError(dashboardErrorText(all.reason)); return }
         // Every payload is checked, not just the promise: an older host (or a
         // test double) can answer 200 with a shape this page does not expect,
         // and a missing array must degrade to an empty list, never crash.

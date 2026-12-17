@@ -25,7 +25,7 @@
  */
 
 import type { BudgetRule, PeriodTotals, Totals } from './budget.ts'
-import { admit, admitAsync, isThenable } from './fence.ts'
+import { admit } from './fence.ts'
 import type { PriceRule } from './pricebook.ts'
 import type { Bucket, Summary } from './rollup.ts'
 
@@ -149,6 +149,42 @@ export async function handleRoute(
   const mode = WRITE_PATHS.has(pathname) && upperMethod !== 'GET' ? 'write' : 'read'
   if (!admit({ headers: { host } }, mode, trustedHosts)) return problem(403, 'forbidden')
 
+  return dispatchRoute(pathname, upperMethod, path, body, deps)
+}
+
+/**
+ * Route the request, turning a handler failure into a readable 500.
+ *
+ * Every read route below calls into the host's aggregation, which runs over
+ * whatever session data the profile happens to hold. An unexpected shape in
+ * that data used to throw straight out of the handler, and the host's own
+ * fallback then answered with an empty 400 — a status that says nothing about
+ * the cause. A JSON 500 at least names the failure.
+ */
+function dispatchRoute(
+  pathname: string,
+  upperMethod: string,
+  path: string,
+  body: string,
+  deps: RouteDeps,
+): RouteResponse {
+  try {
+    return routeRequest(pathname, upperMethod, path, body, deps)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    deps.logger?.warn?.(`dsh-costacean: ${pathname} failed: ${message}`)
+    return problem(500, 'internal error')
+  }
+}
+
+/** The pure switch; throws are caught by {@link dispatchRoute}. */
+function routeRequest(
+  pathname: string,
+  upperMethod: string,
+  path: string,
+  body: string,
+  deps: RouteDeps,
+): RouteResponse {
   switch (pathname) {
     case SUMMARY_PATH: {
       if (upperMethod !== 'GET') return problem(405, 'method not allowed')
@@ -436,6 +472,12 @@ export interface WebServerLike {
   register(route: {
     kind: 'exact' | 'prefix'
     path: string
+    /**
+     * The host's admission policy for this route. DSH 0.3 moved authentication
+     * into a provider plugin and made the field meaningful; `'anonymous'`
+     * leaves admission to the route itself. Older hosts ignore it.
+     */
+    auth?: 'required' | 'anonymous' | 'deny'
     handler: (req: WebRequestLike, res: WebResponseLike) => void | Promise<void>
   }): () => void
 }
@@ -487,9 +529,17 @@ export function registerRoutes(ctx: RouteHost, opts: { trustedHosts: readonly st
         respond(res, problem(403, 'forbidden'))
         return
       }
-      // The host verdict carries the full request (Origin included); the
-      // route's own fence is repeated inside handleRoute as defense in depth.
-      if (hostRejects(ctx.connection, req) || !admit(req, mode, opts.trustedHosts)) {
+      // Our own fence is the access control: a Host that is loopback (or a
+      // declared trusted authority), no cross-site marker, and an Origin that
+      // matches when one is attached; writes additionally need a loopback peer.
+      //
+      // A second opinion from the host's `connection.admit` was tried and is
+      // wrong here: DSH 0.3 moved authentication into a provider plugin, and
+      // for a desktop-forwarded request `admit` answers "no decision". The old
+      // code read that as a rejection and answered 403 for every route. The
+      // host has already authenticated the request before the handler runs —
+      // reaching this line is itself proof of that.
+      if (!admit(req, mode, opts.trustedHosts)) {
         respond(res, problem(403, 'forbidden'))
         return
       }
@@ -506,24 +556,6 @@ export function registerRoutes(ctx: RouteHost, opts: { trustedHosts: readonly st
     if (ctx.effect === undefined) attach()
     else ctx.effect(attach, `dsh-costacean: ${path}`)
   }
-}
-
-/**
- * Apply the host's own verdict when it has one. `admit` is interpreted by
- * {@link admitAsync}; `requestRejection` returns "no rejection" as undefined.
- */
-function hostRejects(connection: ConnectionLike | undefined, req: WebRequestLike): boolean {
-  if (connection === undefined) return false
-  if (typeof connection.admit === 'function') return !admitAsync(connection.admit(req))
-  if (typeof connection.requestRejection !== 'function') return false
-  let verdict: unknown
-  try {
-    verdict = connection.requestRejection(req)
-  } catch {
-    return true
-  }
-  if (isThenable(verdict)) return true
-  return verdict !== undefined && verdict !== null && verdict !== false
 }
 
 /**

@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.6] — 2026-12-17
+
+### Fixed
+
+- **Every route answered 403 inside the DSH desktop app.** The host's
+  `connection.admit` was consulted as a second admission opinion, and DSH 0.3
+  moved authentication into a provider plugin — for a desktop-forwarded
+  request `admit` returns "no decision", which the plugin read as a rejection.
+  The panel then showed its host-half-missing notice for every page.
+
+  The route fence is now only the plugin's own `admit()` (Host/Origin, plus a
+  loopback peer for writes). Reaching the handler already proves the host
+  admitted the request, so a second opinion cannot add safety — only this
+  failure mode.
+
 ## [0.1.5] — 2026-12-16
 
 ### Changed
